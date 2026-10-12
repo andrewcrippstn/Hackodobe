@@ -265,7 +265,7 @@
   @keyframes fadein{from{opacity:0}to{opacity:1}}
   .modal{background:var(--panel);border:1px solid var(--border-2);border-radius:14px;
     box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;
-    max-width:min(580px,100%);max-height:calc(100vh - 60px);width:100%;
+    max-width:min(820px,100%);max-height:calc(100vh - 60px);width:100%;
     animation:modalin .22s cubic-bezier(.2,.9,.3,1.1)}
   @keyframes modalin{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
   .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
@@ -292,6 +292,42 @@
   .btn:hover{background:var(--panel-3);color:#fff;border-color:var(--border-2)}
   .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border:none;color:#fff;font-weight:600}
   .btn-primary:hover{filter:brightness(1.08)}
+
+  /* ===== Inspector modal styles ===== */
+  .inspect-stage{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .inspect-stage-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;user-select:none}
+  .inspect-stage-head:hover{background:var(--panel-3)}
+  .inspect-stage-icon{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;
+    background:rgba(91,140,255,.15);color:#8fb0ff;font-size:11px;font-weight:700;flex-shrink:0}
+  .inspect-stage-icon.ok{background:rgba(34,197,94,.15);color:#4ade80}
+  .inspect-stage-icon.warn{background:rgba(245,158,11,.15);color:#fbbf24}
+  .inspect-stage-icon.err{background:rgba(239,68,68,.15);color:#f87171}
+  .inspect-stage-title{font-size:12.5px;font-weight:600;flex:1}
+  .inspect-stage-meta{font-size:10.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .inspect-stage-arrow{color:var(--muted);font-size:11px;transition:transform .15s}
+  .inspect-stage.open .inspect-stage-arrow{transform:rotate(90deg)}
+  .inspect-stage-body{display:none;padding:0 14px 14px 46px;font-size:11.5px;color:#c3cad8;line-height:1.55}
+  .inspect-stage.open .inspect-stage-body{display:block}
+  .inspect-stage-body pre{background:var(--bg);border:1px solid var(--border);border-radius:7px;
+    padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#a9b2c4;
+    overflow:auto;max-height:220px;white-space:pre-wrap;word-break:break-word;margin:6px 0 0}
+  .inspect-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:11.5px;margin:4px 0}
+  .inspect-kv dt{color:var(--muted);font-weight:600}
+  .inspect-kv dd{margin:0;font-family:ui-monospace,Menlo,monospace;color:#dbe2ee;word-break:break-word}
+  .inspect-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:600;
+    background:var(--panel-3);color:#c3cad8;font-family:ui-monospace,Menlo,monospace}
+  .inspect-badge.ok{background:rgba(34,197,94,.15);color:#4ade80}
+  .inspect-badge.warn{background:rgba(245,158,11,.15);color:#fbbf24}
+  .inspect-badge.err{background:rgba(239,68,68,.15);color:#f87171}
+  .inspect-badge.info{background:rgba(91,140,255,.15);color:#8fb0ff}
+  .inspect-summary{background:linear-gradient(135deg, rgba(139,92,246,.1), rgba(91,140,255,.1));
+    border:1px solid rgba(139,92,246,.3);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:#d4c3fb;line-height:1.55}
+  .inspect-summary b{color:#e9deff;font-weight:600}
+  .inspect-ann-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--panel-2);
+    border:1px solid var(--border);border-radius:7px;margin-bottom:5px;font-size:11.5px}
+  .inspect-ann-swatch{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.2);flex-shrink:0}
+  .inspect-ann-type{font-weight:600;color:#d6dbe6;min-width:80px}
+  .inspect-ann-prop{color:var(--muted);font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
   @media (max-width:1050px){.right-panel{display:none!important}}
   @media (max-width:820px){.toolpanel{width:200px}.toolpanel.wide{width:250px}}
   @media (max-width:640px){.toolpanel{display:none}}
@@ -448,11 +484,36 @@
         <div class="check-row"><div><div class="label">Confirm before deleting pages</div></div><div class="switch" id="sw-confirm"></div></div>
         <div class="check-row"><div><div class="label">Auto fit width on open</div></div><div class="switch" id="sw-fit"></div></div>
       </div>
+      <div class="set-group"><div class="set-title">Diagnostics</div>
+        <div class="check-row"><div><div class="label">Show save/load inspector</div><div class="desc">Pause and show what the app identifies, writes and reads back</div></div><div class="switch" id="sw-inspect"></div></div>
+      </div>
     </div>
     <div class="modal-foot">
       <button class="btn" id="resetSettings">Reset defaults</button>
       <div class="spacer"></div>
       <button class="btn btn-primary" data-close="settingsModal">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== INSPECTOR MODAL ===== -->
+<div class="modal-backdrop" id="inspectModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="inspectTitle"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M9 9h6v6H9z"/></svg>Inspector</div>
+        <div class="modal-sub" id="inspectSub">—</div>
+      </div>
+      <button class="modal-close" data-close="inspectModal"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="modal-body" id="inspectBody"></div>
+    <div class="modal-foot">
+      <label style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="inspectDisable" style="accent-color:var(--accent)"> Don't show again this session
+      </label>
+      <div class="spacer"></div>
+      <button class="btn" id="inspectCopy">Copy trace</button>
+      <button class="btn btn-primary" data-close="inspectModal">Continue</button>
     </div>
   </div>
 </div>
@@ -478,7 +539,7 @@
   'use strict';
   const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
-  const LS_KEY = 'hackodobe.settings.v17';
+  const LS_KEY = 'hackodobe.settings.v19';
   const HANDLE_SIZE = 8, HIT_SLOP = 10;
   const META_PREFIX = 'HACKODOBE_ANN::';
   const ANN_META_PREFIX = '[HACKODOBE:';
@@ -507,7 +568,8 @@
 
   const DEFAULT_SETTINGS = {
     showRightPanel: true, confirmDelete: true, autoFitWidth: true,
-    lastMode: 'home', useNativeAnnotations: true, flattenOnSave: false
+    lastMode: 'home', useNativeAnnotations: true, flattenOnSave: false,
+    showInspector: true
   };
   const settings = Object.assign({}, DEFAULT_SETTINGS, (() => {
     try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch(e){ return {}; }
@@ -519,6 +581,7 @@
     $('#sw-fit').classList.toggle('on', settings.autoFitWidth);
     $('#sw-native').classList.toggle('on', settings.useNativeAnnotations);
     $('#sw-flatten').classList.toggle('on', settings.flattenOnSave);
+    const sw = $('#sw-inspect'); if (sw) sw.classList.toggle('on', settings.showInspector);
     updateRightPanelVisibility();
   }
   function setSetting(k, v){ settings[k] = v; saveSettings(); applySettings(); }
@@ -539,7 +602,6 @@
     measurePrecision: 2
   };
 
-  // --- FIX: measurement tool now defaults to manual font sizing with a sensible default size ---
   const toolSettings = {
     pen:       { color:'#111827', size:3,  opacity:1, lineCap:'round' },
     highlight: { color:'#ffd400', size:14, opacity:0.35, lineCap:'butt', fillOpacity:0.35 },
@@ -626,6 +688,73 @@
     dot:'Circle', square:'Square', diamond:'Diamond', bar:'Butt'})[s] || 'None';
   const mapLEToSymbol = le => ({ClosedArrow:'arrow', OpenArrow:'open-arrow',
     Circle:'dot', Square:'square', Diamond:'diamond', Butt:'bar'})[le] || 'none';
+
+  /* ============================================================
+     INSPECTOR — collects stages during save & load and shows them
+     ============================================================ */
+  const INSPECT = {
+    active: null,
+    sessionDisabled: false,
+    start(kind, title, sub){
+      this.active = { kind, title, sub, stages: [] };
+    },
+    stage(icon, title, meta, detail, raw){
+      if (!this.active) return;
+      this.active.stages.push({ icon, title, meta, detail, raw });
+      const tag = `[Hackodobe ${this.active.kind}] ${title}`;
+      if (raw) console.log(tag, raw); else console.log(tag);
+    },
+    async show(){
+      if (!this.active) return;
+      const a = this.active;
+      this.active = null;
+
+      const stageHtml = a.stages.map((st, i) => {
+        const iconCls = st.icon === 'ok' ? 'ok' : st.icon === 'warn' ? 'warn' : st.icon === 'err' ? 'err' : '';
+        const iconChar = st.icon === 'ok' ? '✓' : st.icon === 'warn' ? '!' : st.icon === 'err' ? '✕' : (i + 1);
+        return `
+          <div class="inspect-stage ${i === 0 ? 'open' : ''}">
+            <div class="inspect-stage-head">
+              <div class="inspect-stage-icon ${iconCls}">${iconChar}</div>
+              <div class="inspect-stage-title">${st.title}</div>
+              <div class="inspect-stage-meta">${st.meta || ''}</div>
+              <div class="inspect-stage-arrow">▶</div>
+            </div>
+            <div class="inspect-stage-body">
+              ${st.detail ? st.detail : ''}
+              ${st.raw ? `<pre>${escapeHtml(st.raw)}</pre>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      $('#inspectTitle').textContent = a.title;
+      $('#inspectSub').textContent = a.sub;
+      $('#inspectBody').innerHTML = `
+        <div class="inspect-summary">
+          <b>${a.kind.toUpperCase()}</b> — ${a.stages.length} stage(s) recorded.
+          Click any stage to expand. Everything here is also logged to the browser console (F12).
+        </div>
+        ${stageHtml}
+      `;
+      document.querySelectorAll('#inspectBody .inspect-stage-head').forEach(h => {
+        h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+      });
+      if (this.sessionDisabled) return;
+      openModal('inspectModal');
+    }
+  };
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  $('#inspectDisable').addEventListener('change', e => {
+    INSPECT.sessionDisabled = e.target.checked;
+    if (e.target.checked) toast('Inspector hidden for this session');
+  });
+  $('#inspectCopy').addEventListener('click', () => {
+    const txt = $('#inspectBody').innerText;
+    navigator.clipboard.writeText(txt).then(() => toast('Trace copied to clipboard'))
+      .catch(() => toast('Copy failed'));
+  });
 
   function encodeAnnMeta(a){
     const meta = {
@@ -728,32 +857,53 @@
     try { return JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch(e){ return null; }
   }
 
+  /* ============================================================
+     LOAD
+     ============================================================ */
   async function openPDF(file){
     if (!window.pdfjsLib) return toast('PDF engine unavailable');
     if (!file || (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name))) return toast('Please choose a PDF file');
     $('#statusText').textContent = 'Loading…';
     S.isHybridLoaded = false;
 
+    INSPECT.start('load', 'Load Inspector', file.name + ' · ' + formatBytes(file.size));
+
     try {
       const buf = await file.arrayBuffer();
+      INSPECT.stage('ok', 'File read', formatBytes(file.size),
+        `Filename: <b>${escapeHtml(file.name)}</b><br>Size: ${formatBytes(file.size)}<br>Type: ${file.type || 'application/pdf'}`);
+
       let doc;
-      try { doc = await pdfjsLib.getDocument({ data: buf }).promise; }
-      catch (err){
+      try {
+        doc = await pdfjsLib.getDocument({ data: buf }).promise;
+        INSPECT.stage('ok', 'PDF parsed with pdf.js', doc.numPages + ' page(s)',
+          `Pages detected: <b>${doc.numPages}</b>`);
+      } catch (err){
         if (err && err.name === 'PasswordException'){
+          INSPECT.stage('warn', 'PDF is password-protected', '', 'Prompting user for password.');
           const pwd = prompt('Password:');
-          if (!pwd){ toast('Cancelled'); return; }
+          if (!pwd){ toast('Cancelled'); INSPECT.stage('err', 'Cancelled', '', 'No password entered.'); await INSPECT.show(); return; }
           doc = await pdfjsLib.getDocument({ data: buf, password: pwd }).promise;
+          INSPECT.stage('ok', 'PDF unlocked', doc.numPages + ' page(s)');
         } else throw err;
       }
 
-      // Hybrid detection: load attached editable layer if present
       let hybridDetected = false;
       try {
         const attachments = await doc.getAttachments();
+        const names = attachments ? Object.keys(attachments) : [];
+        INSPECT.stage(names.length ? 'ok' : 'info',
+          'Attachments scan',
+          names.length + ' attachment(s)',
+          names.length ? 'Found: ' + names.map(escapeHtml).join(', ') : 'No attachments embedded in this PDF.',
+          names.length ? JSON.stringify(names, null, 2) : null);
+
         if (attachments && attachments[HYBRID_ATTACH_NAME]){
           const att = attachments[HYBRID_ATTACH_NAME];
           const content = att.content;
           if (content && content.byteLength){
+            INSPECT.stage('ok', 'Hybrid layer detected', formatBytes(content.byteLength),
+              `Attachment <b>${HYBRID_ATTACH_NAME}</b> found. Loading as the editable source.`);
             const editableDoc = await pdfjsLib.getDocument({ data: content }).promise;
             doc = editableDoc;
             S.isHybridLoaded = true;
@@ -761,16 +911,8 @@
             toast('Hybrid PDF detected — loaded editable layer', 2800);
           }
         }
-      } catch(e){}
-
-      if (!hybridDetected){
-        try {
-          const meta = await doc.getMetadata();
-          const info = meta && meta.info;
-          if (info && typeof info.Subject === 'string' && info.Subject.indexOf(HYBRID_MARKER) >= 0){
-            $('#statusText').textContent = 'Hybrid marker found but attachment missing — showing flattened';
-          }
-        } catch(e){}
+      } catch(e){
+        INSPECT.stage('warn', 'Attachments scan failed', e.message || 'unknown', 'Proceeding without attachment data.');
       }
 
       let restoredMeta = null;
@@ -778,12 +920,40 @@
         const meta = await doc.getMetadata();
         const info = meta && meta.info;
         if (info){
-          for (const c of [info.Subject, info.Keywords, info.Title, info.Author, info.Creator]){
+          const metaSubject = info.Subject || '';
+          const metaKeywords = info.Keywords || '';
+          const metaTitle = info.Title || '';
+          const metaAuthor = info.Author || '';
+          const metaCreator = info.Creator || '';
+          const kv = `<dl class="inspect-kv">
+            <dt>Title</dt><dd>${escapeHtml(metaTitle) || '(empty)'}</dd>
+            <dt>Author</dt><dd>${escapeHtml(metaAuthor) || '(empty)'}</dd>
+            <dt>Subject</dt><dd>${escapeHtml(metaSubject) || '(empty)'}</dd>
+            <dt>Keywords</dt><dd>${escapeHtml(metaKeywords) || '(empty)'}</dd>
+            <dt>Creator</dt><dd>${escapeHtml(metaCreator) || '(empty)'}</dd>
+          </dl>`;
+          INSPECT.stage('ok', 'Document metadata read', '', kv);
+
+          for (const [src, c] of [['Subject',info.Subject],['Keywords',info.Keywords],['Title',info.Title],['Author',info.Author],['Creator',info.Creator]]){
             const decoded = decodeAnnotationsMeta(c);
-            if (decoded){ restoredMeta = decoded; break; }
+            if (decoded){
+              restoredMeta = decoded;
+              INSPECT.stage('ok', 'Legacy metadata decoded from ' + src,
+                'v' + (decoded.version || '?') + ' · flattened=' + !!decoded.flattened,
+                `Pages array: ${Array.isArray(decoded.pages) ? decoded.pages.length : 0} entries`,
+                JSON.stringify({
+                  version: decoded.version,
+                  flattened: decoded.flattened,
+                  pageCount: Array.isArray(decoded.pages) ? decoded.pages.length : 0,
+                  annotationCounts: Array.isArray(decoded.pages) ? decoded.pages.map(p => (p||[]).length) : null
+                }, null, 2));
+              break;
+            }
           }
         }
-      } catch(e){}
+      } catch(e){
+        INSPECT.stage('warn', 'Metadata read failed', e.message || 'unknown');
+      }
 
       S.pdfDoc = doc;
       S.annotations = {};
@@ -799,7 +969,20 @@
           const shapes = await loadNativeAnnotationsFromPage(page);
           if (shapes.length){ nativePerPage[i] = shapes; nativeCount += shapes.length; }
         }
-      } catch(e){}
+        if (nativeCount){
+          const breakdown = Object.entries(nativePerPage).map(([p, list]) => {
+            const byType = {};
+            list.forEach(s => byType[s.type] = (byType[s.type]||0)+1);
+            return `Page ${p}: ${list.length} — ${Object.entries(byType).map(([t,n])=>`${t}×${n}`).join(', ')}`;
+          }).join('\n');
+          INSPECT.stage('ok', 'Native PDF annotations found', nativeCount + ' total',
+            'Decoded from PDF /Annots dictionaries.', breakdown);
+        } else {
+          INSPECT.stage('info', 'No native PDF annotations', '', 'Nothing embedded in /Annots arrays.');
+        }
+      } catch(e){
+        INSPECT.stage('warn', 'Native annotation scan failed', e.message || 'unknown');
+      }
 
       let legacyCount = 0;
       if (nativeCount > 0){
@@ -817,6 +1000,29 @@
         if (restoredMeta.watermark) S.watermark = restoredMeta.watermark;
         if (restoredMeta.measureScale) S.measureScale = restoredMeta.measureScale;
         if (typeof restoredMeta.measurePrecision === 'number') S.measurePrecision = restoredMeta.measurePrecision;
+        if (legacyCount){
+          INSPECT.stage('ok', 'Legacy metadata shapes restored', legacyCount + ' shape(s)',
+            'Reconstructed from base64 blob in document metadata.');
+        }
+      } else if (restoredMeta && restoredMeta.flattened){
+        INSPECT.stage('warn', 'Legacy metadata says flattened', '', 'Metadata found but marked as flattened — no shapes to restore.');
+      }
+
+      const allLoaded = [];
+      S.pageOrder.forEach((e, i) => {
+        (S.annotations[e.id] || []).forEach(a => allLoaded.push({ page: i+1, a }));
+      });
+      if (allLoaded.length){
+        const rows = allLoaded.slice(0, 60).map(({page, a}) => {
+          const col = (a.color || a.stroke || '#000000');
+          return `<div class="inspect-ann-row">
+            <div class="inspect-ann-swatch" style="background:${col}"></div>
+            <div class="inspect-ann-type">${a.type}</div>
+            <div class="inspect-ann-prop">p${page} · col ${col} · rot ${a.rotation||0}° · ${a.size||'-'}px${a.text ? ' · "'+escapeHtml(a.text.substring(0,20))+'"' : ''}</div>
+          </div>`;
+        }).join('');
+        INSPECT.stage('ok', 'Per-annotation breakdown', allLoaded.length + ' shape(s)',
+          '', rows + (allLoaded.length > 60 ? `\n...and ${allLoaded.length - 60} more` : ''));
       }
 
       S.pageNum = 1;
@@ -835,11 +1041,25 @@
       $('#statusText').textContent = file.name + ' · ' + doc.numPages + ' page' +
         (doc.numPages > 1 ? 's' : '') + (total > 0 ? ' · ' + total + ' shape(s)' : '') + suffix;
       toast('Opened "' + file.name + '"');
+
+      INSPECT.stage('ok', 'Load complete',
+        `${S.pageOrder.length} page(s) · ${total} shape(s)`,
+        S.isHybridLoaded ? 'Source: <b>hybrid editable layer</b>' : 'Source: <b>direct PDF</b>');
+
+      await INSPECT.show();
     } catch (err){
       console.error(err);
+      INSPECT.stage('err', 'Load failed', err.message || 'unknown', escapeHtml(String(err.stack || err)));
+      await INSPECT.show();
       toast('Could not open that PDF');
       $('#statusText').textContent = 'Error';
     }
+  }
+
+  function formatBytes(n){
+    if (n < 1024) return n + ' B';
+    if (n < 1024*1024) return (n/1024).toFixed(1) + ' KB';
+    return (n/1024/1024).toFixed(2) + ' MB';
   }
 
   async function loadNativeAnnotationsFromPage(page){
@@ -858,36 +1078,12 @@
     return shapes;
   }
 
-  // --- FIX: recover the ORIGINAL (un-rotated) bounding box from a rotated AABB ---
-  function unrotateAABB(x, y, w, h, rotation){
-    if (!rotation || Math.abs(rotation) < 0.001) return { x, y, w, h };
-    const r = rotation * Math.PI / 180;
-    const cos = Math.cos(r), sin = Math.sin(r);
-    // AABB of the rotated original (ow x oh) box is (w x h):
-    //   w = |ow*cos| + |oh*sin|
-    //   h = |ow*sin| + |oh*cos|
-    // Solve for ow, oh via inverse:
-    const ac = Math.abs(cos), as = Math.abs(sin);
-    const det = ac*ac - as*as;
-    let ow, oh;
-    if (Math.abs(det) < 0.0001){
-      ow = oh = Math.max(w, h);
-    } else {
-      ow = (w*ac - h*as) / det;
-      oh = (h*ac - w*as) / det;
-    }
-    ow = Math.max(2, Math.abs(ow));
-    oh = Math.max(2, Math.abs(oh));
-    const cx = x + w/2, cy = y + h/2;
-    return { x: cx - ow/2, y: cy - oh/2, w: ow, h: oh };
-  }
-
   function pdfAnnotToShape(annot, pageH){
     const [rx1, ry1, rx2, ry2] = annot.rect;
-    let canvasRectX1 = rx1;
-    let canvasRectY1 = pageH - ry2;
-    let canvasRectW = Math.max(2, rx2 - rx1);
-    let canvasRectH = Math.max(2, ry2 - ry1);
+    const canvasRectX1 = rx1;
+    const canvasRectY1 = pageH - ry2;
+    const canvasRectW = Math.max(2, rx2 - rx1);
+    const canvasRectH = Math.max(2, ry2 - ry1);
     const rawContents = (annot.contentsObj && annot.contentsObj.str) || annot.contents || '';
     const meta = decodeAnnMeta(rawContents) || {};
     const userText = stripAnnMeta(rawContents) || meta.text || '';
@@ -896,14 +1092,10 @@
     const lineWidth = (annot.borderStyle && annot.borderStyle.width) || 2;
     const rotation = meta.rot || 0;
 
-    // Recover original un-rotated box for Square/Circle/Highlight
-    const unrot = unrotateAABB(canvasRectX1, canvasRectY1, canvasRectW, canvasRectH, rotation);
-    const boxX = unrot.x, boxY = unrot.y, boxW = unrot.w, boxH = unrot.h;
-
     switch (annot.subtype){
       case 'Square':
         return { id: newId(), type: 'rect',
-          x: boxX, y: boxY, w: boxW, h: boxH,
+          x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
           color: stroke, stroke: stroke, fill: fill || null,
           fillOpacity: meta.fillOpacity != null ? meta.fillOpacity : 0.22,
           size: lineWidth, opacity: 1, rotation,
@@ -912,7 +1104,7 @@
           autoSize: meta.autoSize !== false, fontSize: meta.fontSize || 16 };
       case 'Circle':
         return { id: newId(), type: 'ellipse',
-          x: boxX, y: boxY, w: boxW, h: boxH,
+          x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
           color: stroke, stroke: stroke, fill: fill || null,
           fillOpacity: meta.fillOpacity != null ? meta.fillOpacity : 0.22,
           size: lineWidth, opacity: 1, rotation,
@@ -939,7 +1131,7 @@
         if (CL && CL.length >= 4){
           const ptx = CL[0], pty = pageH - CL[1];
           return { id: newId(), type: 'callout',
-            x: boxX, y: boxY, w: boxW, h: boxH,
+            x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
             tx: ptx, ty: pty, color: stroke, stroke: stroke,
             fill: fill || '#5b8cff',
             fillOpacity: meta.fillOpacity != null ? meta.fillOpacity : 0.22,
@@ -950,7 +1142,7 @@
             tailSymbol: meta.tailSymbol || 'arrow' };
         }
         return { id: newId(), type: 'text',
-          x: boxX, y: boxY + (meta.fontSize || 16),
+          x: canvasRectX1, y: canvasRectY1 + (meta.fontSize || 16),
           text: userText, color: stroke || '#111827',
           size: lineWidth > 2 ? lineWidth : (meta.fontSize || 16),
           opacity: 1, rotation };
@@ -968,7 +1160,7 @@
       }
       case 'Highlight':
         return { id: newId(), type: 'highlight',
-          x: boxX, y: boxY, w: boxW, h: boxH,
+          x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
           color: stroke, fill: stroke, fillOpacity: 0.35,
           size: lineWidth, opacity: 1, rotation,
           text: userText, textColor: meta.textColor || '#111827',
@@ -2278,7 +2470,6 @@
     if (btn) btn.addEventListener('click', () => { combineInput.value = ''; combineInput.click(); });
   }
   function commentPanelHTML(){
-    // --- FIX: replaced hand SVG with a proper hand glyph ---
     return `<div class="panel-note">Shapes are auto-selected after creation.</div>
       <div class="tool-section"><div class="tool-section-title">Annotate</div>
         <div class="tool-grid">
@@ -2691,7 +2882,6 @@
     const endSym = a.endSymbol || 'none';
     const tailSym = a.tailSymbol || 'arrow';
     const textPosition = a.textPosition || (a.type === 'measure' ? 'above' : 'middle');
-    // --- FIX: measurement lines always default to Manual (autoSize === false) ---
     const autoSize = (a.type === 'measure') ? (a.autoSize === true) : (a.autoSize !== false);
     const isMeasure = a.type === 'measure';
     const measureText = isMeasure ? measureLabelFor(a) : '';
@@ -3228,97 +3418,58 @@
     ops.push(x.toFixed(2) + ' ' + (y + r - k).toFixed(2) + ' ' + (x + r - k).toFixed(2) + ' ' + y.toFixed(2) + ' ' + (x + r).toFixed(2) + ' ' + y.toFixed(2) + ' c');
   }
 
-  function getAnnotAABB(a){
-    const raw = (() => {
-      switch(a.type){
-        case 'rect': case 'ellipse': case 'highlight': case 'image': {
-          const x1 = Math.min(a.x, a.x + a.w), y1 = Math.min(a.y, a.y + a.h);
-          const x2 = Math.max(a.x, a.x + a.w), y2 = Math.max(a.y, a.y + a.h);
-          return { x: x1, y: y1, w: x2-x1, h: y2-y1 };
-        }
-        case 'line': case 'measure': {
-          const pad = (a.size || 2) + 8;
-          const fs = a.fontSize || 14;
-          const textPad = (a.text || a.type === 'measure') ? fs * 2 : 0;
-          const x1 = Math.min(a.x1, a.x2) - pad, y1 = Math.min(a.y1, a.y2) - pad - textPad;
-          const x2 = Math.max(a.x1, a.x2) + pad, y2 = Math.max(a.y1, a.y2) + pad + textPad;
-          return { x: x1, y: y1, w: x2-x1, h: y2-y1 };
-        }
-        case 'callout': {
-          const x1 = Math.min(a.x, a.x + a.w), y1 = Math.min(a.y, a.y + a.h);
-          const x2 = Math.max(a.x, a.x + a.w), y2 = Math.max(a.y, a.y + a.h);
-          const tx = a.tx != null ? a.tx : x1 + (x2-x1)*0.5 - (x2-x1)*0.3;
-          const ty = a.ty != null ? a.ty : y2 + 40;
-          const pad = (a.size || 2) + 8;
-          const minX = Math.min(x1, tx) - pad, minY = Math.min(y1, ty) - pad;
-          const maxX = Math.max(x2, tx) + pad, maxY = Math.max(y2, ty) + pad;
-          return { x: minX, y: minY, w: maxX-minX, h: maxY-minY };
-        }
-        case 'text': {
-          const tb = textBBox(a);
-          return { x: tb.x, y: tb.y, w: tb.w, h: tb.h };
-        }
-        case 'pen': {
-          let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-          for (const p of a.points){
-            x1 = Math.min(x1,p.x); y1 = Math.min(y1,p.y);
-            x2 = Math.max(x2,p.x); y2 = Math.max(y2,p.y);
-          }
-          const pad = (a.size || 2) + 4;
-          return { x: x1-pad, y: y1-pad, w: (x2-x1)+pad*2, h: (y2-y1)+pad*2 };
-        }
+  /* ========== FIX 1: tight bbox (not rotated AABB) ========== */
+  function getAnnotTightBBox(a){
+    switch(a.type){
+      case 'rect': case 'ellipse': case 'highlight': case 'image': {
+        const x1 = Math.min(a.x, a.x + a.w), y1 = Math.min(a.y, a.y + a.h);
+        const x2 = Math.max(a.x, a.x + a.w), y2 = Math.max(a.y, a.y + a.h);
+        return { x: x1, y: y1, w: Math.max(1, x2-x1), h: Math.max(1, y2-y1) };
       }
-      return { x:0, y:0, w:100, h:100 };
-    })();
-    if (!a.rotation || Math.abs(a.rotation) < 0.001) return raw;
-    const cx = raw.x + raw.w/2, cy = raw.y + raw.h/2;
-    const r = a.rotation * Math.PI / 180;
-    const cos = Math.cos(r), sin = Math.sin(r);
-    const corners = [
-      { x: raw.x, y: raw.y }, { x: raw.x + raw.w, y: raw.y },
-      { x: raw.x + raw.w, y: raw.y + raw.h }, { x: raw.x, y: raw.y + raw.h }
-    ].map(p => {
-      const dx = p.x - cx, dy = p.y - cy;
-      return { x: cx + dx*cos - dy*sin, y: cy + dx*sin + dy*cos };
-    });
-    const xs = corners.map(p => p.x), ys = corners.map(p => p.y);
-    const minX = Math.min(...xs), minY = Math.min(...ys);
-    return { x: minX, y: minY, w: Math.max(...xs) - minX, h: Math.max(...ys) - minY };
+      case 'line': case 'measure': {
+        const pad = (a.size || 2) / 2 + 2;
+        const fs = a.fontSize || 14;
+        const textPad = (a.text || a.type === 'measure') ? fs * 2 : 0;
+        const x1 = Math.min(a.x1, a.x2) - pad;
+        const y1 = Math.min(a.y1, a.y2) - pad - textPad;
+        const x2 = Math.max(a.x1, a.x2) + pad;
+        const y2 = Math.max(a.y1, a.y2) + pad + textPad;
+        return { x: x1, y: y1, w: Math.max(1, x2-x1), h: Math.max(1, y2-y1) };
+      }
+      case 'callout': {
+        const x1 = Math.min(a.x, a.x + a.w), y1 = Math.min(a.y, a.y + a.h);
+        const x2 = Math.max(a.x, a.x + a.w), y2 = Math.max(a.y, a.y + a.h);
+        const tx = a.tx != null ? a.tx : x1 + (x2-x1)*0.5 - (x2-x1)*0.3;
+        const ty = a.ty != null ? a.ty : y2 + 40;
+        const pad = (a.size || 2) + 6;
+        const minX = Math.min(x1, tx) - pad, minY = Math.min(y1, ty) - pad;
+        const maxX = Math.max(x2, tx) + pad, maxY = Math.max(y2, ty) + pad;
+        return { x: minX, y: minY, w: Math.max(1, maxX-minX), h: Math.max(1, maxY-minY) };
+      }
+      case 'text': {
+        const tb = textBBox(a);
+        return { x: tb.x, y: tb.y, w: Math.max(1, tb.w), h: Math.max(1, tb.h) };
+      }
+      case 'pen': {
+        let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+        for (const p of a.points){
+          x1 = Math.min(x1,p.x); y1 = Math.min(y1,p.y);
+          x2 = Math.max(x2,p.x); y2 = Math.max(y2,p.y);
+        }
+        const pad = (a.size || 2) + 4;
+        return { x: x1-pad, y: y1-pad, w: Math.max(1, (x2-x1)+pad*2), h: Math.max(1, (y2-y1)+pad*2) };
+      }
+    }
+    return { x: 0, y: 0, w: 100, h: 100 };
   }
 
-  // --- FIX: Appearance stream now stays in tight page-space; rotation is applied
-  //     via the Form XObject's /Matrix. This means the /Rect matches the tight
-  //     shape box and reopening doesn't inflate the shape or lose its colour.
+  /* ========== FIX 2: appearance stream in tight local space + rotation via /Matrix only ========== */
   async function buildAppearanceStream(pdfDoc, a, pageW, pageH){
     if (a.type === 'line' || a.type === 'measure') return null;
     const ctx = pdfDoc.context;
     const { PDFRawStream } = PDFLib;
 
-    const raw = (() => {
-      switch(a.type){
-        case 'rect': case 'ellipse': case 'highlight': case 'image':
-        case 'callout': {
-          const x1 = Math.min(a.x, a.x + a.w), y1 = Math.min(a.y, a.y + a.h);
-          const x2 = Math.max(a.x, a.x + a.w), y2 = Math.max(a.y, a.y + a.h);
-          return { x: x1, y: y1, w: x2-x1, h: y2-y1 };
-        }
-        case 'pen': {
-          let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-          for (const p of a.points){
-            x1 = Math.min(x1,p.x); y1 = Math.min(y1,p.y);
-            x2 = Math.max(x2,p.x); y2 = Math.max(y2,p.y);
-          }
-          const pad = (a.size || 2) + 4;
-          return { x: x1-pad, y: y1-pad, w: (x2-x1)+pad*2, h: (y2-y1)+pad*2 };
-        }
-        case 'text': {
-          const tb = textBBox(a);
-          return { x: tb.x, y: tb.y, w: tb.w, h: tb.h };
-        }
-      }
-      return { x:0, y:0, w:100, h:100 };
-    })();
-
+    const raw = getAnnotTightBBox(a);
     if (raw.w < 1 || raw.h < 1) return null;
 
     const ops = [];
@@ -3471,33 +3622,30 @@
     const content = ops.join('\n');
     const bytes = new TextEncoder().encode(content);
 
-    const apDict = ctx.obj({
+    const apDict = {
       Type:'XObject', Subtype:'Form', FormType:1,
       BBox: [0, 0, raw.w, raw.h],
       Resources: resources
-    });
-    // Apply rotation via the Matrix (centered on shape) — this keeps the /Rect tight
+    };
     if (a.rotation && Math.abs(a.rotation) > 0.001){
       const r = a.rotation * Math.PI / 180;
       const cos = Math.cos(r), sin = Math.sin(r);
-      const cx = raw.x + raw.w/2, cy = raw.y + raw.h/2;
-      // In appearance space (flipped Y), the center is:
-      const acx = cx - raw.x;
-      const acy = (pageH - cy) - (pageH - (raw.y + raw.h));
+      const cxL = raw.w / 2, cyL = raw.h / 2;
       apDict.Matrix = [
         cos, sin, -sin, cos,
-        acx - cos*acx + sin*acy,
-        acy - sin*acx - cos*acy
+        cxL - cos*cxL + sin*cyL,
+        cyL - sin*cxL - cos*cyL
       ];
     }
-    const apStream = PDFRawStream.of(apDict, bytes);
+    const apStream = PDFRawStream.of(ctx.obj(apDict), bytes);
     return ctx.register(apStream);
   }
 
+  /* ========== FIX 4: buildNativeAnnot uses tight bbox for /Rect ========== */
   async function buildNativeAnnot(pdfDoc, a, pageW, pageH){
     const ctx = pdfDoc.context;
     const { PDFName, PDFString } = PDFLib;
-    const rb = getAnnotAABB(a);
+    const rb = getAnnotTightBBox(a);
     if (rb.w < 1 || rb.h < 1) return null;
     const rect = [rb.x, pageH - rb.y - rb.h, rb.x + rb.w, pageH - rb.y];
     const metaPrefix = encodeAnnMeta(a);
@@ -3587,23 +3735,39 @@
     return ctx.register(ctx.obj(dict));
   }
 
+  /* ============================================================
+     SAVE
+     ============================================================ */
   async function saveNativePDF(opts){
     opts = opts || {};
     const flatten = opts.flatten === true;
     if (!window.PDFLib) return toast('pdf-lib not available');
     if (!S.pageOrder.length) return toast('Nothing to save');
-    toast(flatten ? 'Building flattened PDF…' : 'Building native-editable PDF…', 1400);
+
+    const modeName = flatten ? 'flattened only' : 'native (editable)';
+    INSPECT.start('save', 'Save Inspector', 'Native PDF · ' + modeName);
+
     try {
       const { PDFDocument, PDFName } = PDFLib;
+
+      INSPECT.stage('ok', 'Starting native build', S.pageOrder.length + ' page(s)',
+        `Mode: <b>${modeName}</b><br>Pages to render: ${S.pageOrder.length}<br>Total shapes in document: ${totalShapeCount()}`,
+        JSON.stringify({
+          mode: modeName, flatten, pageCount: S.pageOrder.length,
+          perPageShapes: S.pageOrder.map((e, i) => ({ page: i+1, count: (S.annotations[e.id]||[]).length }))
+        }, null, 2));
+
       const pdfDoc = await PDFDocument.create();
+      let totalAnnots = 0, totalImages = 0;
+
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
-        const { canvas, size } = await renderEntryToCanvas(entry, 2, {
-          includeAnnotations: flatten
-        });
+        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: flatten });
         const page = pdfDoc.addPage([size.w, size.h]);
         const img = await pdfDoc.embedJpg(canvasToJpgBytes(canvas));
         page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
+        totalImages++;
+
         if (!flatten){
           const anns = S.annotations[entry.id] || [];
           const refs = [];
@@ -3612,20 +3776,39 @@
             const ref = await buildNativeAnnot(pdfDoc, a, size.w, size.h);
             if (ref) refs.push(ref);
           }
-          if (refs.length) page.node.set(PDFName.of('Annots'), pdfDoc.context.obj(refs));
+          if (refs.length){
+            page.node.set(PDFName.of('Annots'), pdfDoc.context.obj(refs));
+            totalAnnots += refs.length;
+          }
         }
       }
+
       pdfDoc.setTitle('Hackodobe Document');
       pdfDoc.setAuthor('Hackodobe');
       pdfDoc.setSubject(flatten ? 'Hackodobe flattened' : 'Hackodobe native annotations');
       pdfDoc.setProducer('Hackodobe PDF Editor');
       pdfDoc.setCreator('Hackodobe PDF Editor');
+
       const bytes = await pdfDoc.save({ useObjectStreams: false });
+
+      INSPECT.stage('ok', 'Native build complete', formatBytes(bytes.length),
+        `<dl class="inspect-kv">
+          <dt>Pages written</dt><dd>${S.pageOrder.length}</dd>
+          <dt>Base images</dt><dd>${totalImages}</dd>
+          <dt>Native /Annots</dt><dd>${totalAnnots}</dd>
+          <dt>Output size</dt><dd>${formatBytes(bytes.length)}</dd>
+        </dl>`);
+
       const fname = flatten ? 'hackodobe-flat.pdf' : 'hackodobe-editable.pdf';
       downloadBytes(bytes, fname);
       toast('Saved ' + S.pageOrder.length + ' page(s) to ' + fname, 2600);
+
+      INSPECT.stage('ok', 'File downloaded', fname, 'Browser download triggered.');
+      await INSPECT.show();
     } catch (err){
       console.error(err);
+      INSPECT.stage('err', 'Native build failed', err.message || 'unknown', escapeHtml(String(err.stack || err)));
+      await INSPECT.show();
       toast('Could not build the PDF: ' + (err.message || 'unknown'));
     }
   }
@@ -3634,18 +3817,25 @@
     if (!window.PDFLib) return toast('pdf-lib not available');
     if (!S.pageOrder.length) return toast('Nothing to save');
 
-    toast('Building hybrid PDF…', 1600);
+    INSPECT.start('save', 'Save Inspector', 'Hybrid PDF · flattened + editable layer attached');
 
     try {
       const { PDFDocument, PDFName } = PDFLib;
 
-      // Step 1: editable version (native annotations, no flatten)
+      INSPECT.stage('ok', 'Starting hybrid build', S.pageOrder.length + ' page(s)',
+        `Two PDFs will be built: an <b>editable</b> one with real /Annots, and a <b>flattened</b> one with baked-in pixels.<br>The editable one gets embedded as an attachment inside the flattened one.`,
+        JSON.stringify({
+          pageCount: S.pageOrder.length,
+          attachmentName: HYBRID_ATTACH_NAME,
+          hybridMarker: HYBRID_MARKER,
+          perPageShapes: S.pageOrder.map((e, i) => ({ page: i+1, count: (S.annotations[e.id]||[]).length }))
+        }, null, 2));
+
       const editableDoc = await PDFDocument.create();
+      let editableAnnots = 0;
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
-        const { canvas, size } = await renderEntryToCanvas(entry, 2, {
-          includeAnnotations: false
-        });
+        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: false });
         const page = editableDoc.addPage([size.w, size.h]);
         const img = await editableDoc.embedJpg(canvasToJpgBytes(canvas));
         page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
@@ -3659,6 +3849,7 @@
         }
         if (refs.length){
           page.node.set(PDFName.of('Annots'), editableDoc.context.obj(refs));
+          editableAnnots += refs.length;
         }
       }
       editableDoc.setTitle('Hackodobe Editable Layer');
@@ -3668,13 +3859,14 @@
       editableDoc.setCreator('Hackodobe PDF Editor');
       const editableBytes = await editableDoc.save({ useObjectStreams: false });
 
-      // Step 2: flattened version
+      INSPECT.stage('ok', 'Step 1 — editable layer built', formatBytes(editableBytes.length),
+        `Real PDF /Annots embedded for ${editableAnnots} shape(s). This is the layer Hackodobe loads when you reopen the hybrid file.`,
+        JSON.stringify({ editableLayerSize: editableBytes.length, editableAnnotations: editableAnnots, subject: 'HACKODOBE_EDITABLE_LAYER' }, null, 2));
+
       const flatDoc = await PDFDocument.create();
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
-        const { canvas, size } = await renderEntryToCanvas(entry, 2, {
-          includeAnnotations: true
-        });
+        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: true });
         const page = flatDoc.addPage([size.w, size.h]);
         const img = await flatDoc.embedJpg(canvasToJpgBytes(canvas));
         page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
@@ -3685,7 +3877,12 @@
       flatDoc.setProducer('Hackodobe PDF Editor');
       flatDoc.setCreator('Hackodobe PDF Editor');
 
-      // Step 3: attach editable layer
+      const flatBeforeAttach = await flatDoc.save({ useObjectStreams: false });
+
+      INSPECT.stage('ok', 'Step 2 — flattened layer built', formatBytes(flatBeforeAttach.length),
+        `All shapes baked into images. Subject marker <code>${HYBRID_MARKER}</code> lets Hackodobe recognise this as a hybrid file even if the attachment is stripped.`,
+        JSON.stringify({ flattenedSize: flatBeforeAttach.length, subject: HYBRID_MARKER }, null, 2));
+
       try {
         await flatDoc.attach(editableBytes, HYBRID_ATTACH_NAME, {
           mimeType: 'application/pdf',
@@ -3693,8 +3890,14 @@
           creationDate: new Date(),
           modificationDate: new Date()
         });
+        INSPECT.stage('ok', 'Step 3 — editable layer attached', HYBRID_ATTACH_NAME,
+          `The editable PDF is embedded as a file attachment named <code>${HYBRID_ATTACH_NAME}</code> inside the flattened PDF.`);
       } catch (attErr){
         console.warn('Attachment embedding failed', attErr);
+        INSPECT.stage('err', 'Step 3 — attachment FAILED', attErr.message || 'unknown',
+          'pdf-lib could not embed the attachment. Falling back to flattened-only save.',
+          escapeHtml(String(attErr.stack || attErr)));
+        await INSPECT.show();
         toast('Attachment embedding failed — saving flattened only');
         const bytes = await flatDoc.save({ useObjectStreams: false });
         downloadBytes(bytes, 'hackodobe-flat.pdf');
@@ -3702,11 +3905,26 @@
       }
 
       const bytes = await flatDoc.save({ useObjectStreams: false });
+
+      INSPECT.stage('ok', 'Hybrid build complete', formatBytes(bytes.length),
+        `<dl class="inspect-kv">
+          <dt>Pages</dt><dd>${S.pageOrder.length}</dd>
+          <dt>Editable /Annots</dt><dd>${editableAnnots}</dd>
+          <dt>Editable layer</dt><dd>${formatBytes(editableBytes.length)}</dd>
+          <dt>Attachment name</dt><dd>${HYBRID_ATTACH_NAME}</dd>
+          <dt>Hybrid marker</dt><dd>${HYBRID_MARKER}</dd>
+          <dt>Final size</dt><dd>${formatBytes(bytes.length)}</dd>
+        </dl>`);
+
       downloadBytes(bytes, 'hackodobe-hybrid.pdf');
       toast('Saved hybrid PDF (' + S.pageOrder.length + ' page(s)) — flattened for viewers, editable in Hackodobe', 3400);
 
+      INSPECT.stage('ok', 'File downloaded', 'hackodobe-hybrid.pdf', 'Browser download triggered.');
+      await INSPECT.show();
     } catch (err){
       console.error(err);
+      INSPECT.stage('err', 'Hybrid build failed', err.message || 'unknown', escapeHtml(String(err.stack || err)));
+      await INSPECT.show();
       toast('Could not build the hybrid PDF: ' + (err.message || 'unknown'));
     }
   }
@@ -3716,9 +3934,17 @@
     const flatten = opts.flatten === true;
     if (!window.jspdf || !window.jspdf.jsPDF) return toast('PDF library not available');
     if (!S.pageOrder.length) return toast('Nothing to save');
-    toast('Building PDF…', 1200);
+
+    const modeName = flatten ? 'legacy flattened' : 'legacy metadata';
+    INSPECT.start('save', 'Save Inspector', 'Legacy PDF · ' + modeName);
+
     try {
       const { jsPDF } = window.jspdf;
+
+      INSPECT.stage('ok', 'Starting legacy build', S.pageOrder.length + ' page(s)',
+        `Legacy mode stores annotations as a base64 JSON blob inside the PDF metadata (Subject field). The rendered pages themselves are flattened images.`,
+        JSON.stringify({ mode: modeName, flatten, totalShapes: totalShapeCount() }, null, 2));
+
       let pdf = null;
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
@@ -3729,15 +3955,26 @@
         else pdf.addPage([size.w, size.h], orientation);
         pdf.addImage(imgData, 'JPEG', 0, 0, size.w, size.h);
       }
+
+      const metaStr = encodeAnnotationsMeta(flatten);
+      INSPECT.stage('ok', 'Annotation blob encoded', formatBytes(metaStr.length),
+        flatten ? 'flattened=true, so no shapes will be restorable on load.' :
+          'All shapes serialised as JSON, base64-encoded, prefixed with <code>' + META_PREFIX + '</code>.',
+        metaStr.substring(0, 500) + (metaStr.length > 500 ? '\n...(' + (metaStr.length - 500) + ' more chars)' : ''));
+
       try {
         pdf.setProperties({
           title: 'Hackodobe Document',
-          subject: encodeAnnotationsMeta(flatten),
+          subject: metaStr,
           author: 'Hackodobe',
           keywords: 'Hackodobe' + (flatten ? ' flattened' : ' editable'),
           creator: 'Hackodobe PDF Editor'
         });
-      } catch(e){}
+        INSPECT.stage('ok', 'Metadata attached to PDF', 'Subject field');
+      } catch(e){
+        INSPECT.stage('warn', 'Metadata attach failed', e.message || 'unknown');
+      }
+
       const p = S.protection;
       if (p.enabled && p.userPassword){
         const perm = {
@@ -3752,21 +3989,43 @@
             ownerPassword: p.ownerPassword || p.userPassword,
             userPermissions: Object.keys(perm).filter(k => perm[k])
           });
+          INSPECT.stage('ok', 'Encryption applied', 'AES', 'Password-protected output.');
         } catch (encErr){
           try {
             pdf.setEncryption(p.userPassword, p.ownerPassword || p.userPassword,
               Object.keys(perm).filter(k => perm[k]));
-          } catch(e2){ toast('Password protection not supported'); }
+            INSPECT.stage('ok', 'Encryption applied (fallback API)', '');
+          } catch(e2){
+            INSPECT.stage('warn', 'Encryption not supported', e2.message || 'unknown');
+            toast('Password protection not supported');
+          }
         }
       }
+
       const fname = (p.enabled && p.userPassword ? 'hackodobe-protected' : 'hackodobe-legacy') +
         (flatten ? '-flat.pdf' : '.pdf');
       pdf.save(fname);
       toast('Saved ' + S.pageOrder.length + ' page(s) to ' + fname, 2600);
+
+      INSPECT.stage('ok', 'Legacy build complete', fname,
+        `<dl class="inspect-kv">
+          <dt>Pages</dt><dd>${S.pageOrder.length}</dd>
+          <dt>Metadata size</dt><dd>${formatBytes(metaStr.length)}</dd>
+          <dt>Flattened</dt><dd>${flatten ? 'yes' : 'no'}</dd>
+          <dt>Encrypted</dt><dd>${p.enabled && p.userPassword ? 'yes' : 'no'}</dd>
+        </dl>`);
+
+      await INSPECT.show();
     } catch (err){
       console.error(err);
+      INSPECT.stage('err', 'Legacy build failed', err.message || 'unknown', escapeHtml(String(err.stack || err)));
+      await INSPECT.show();
       toast('Could not build the PDF');
     }
+  }
+
+  function totalShapeCount(){
+    return S.pageOrder.reduce((n, e) => n + ((S.annotations[e.id] || []).length), 0);
   }
 
   function compositeCanvas(){
@@ -4053,6 +4312,7 @@
       hmenuItems.forEach(m => m.classList.remove('open'));
       if ($('#settingsModal').classList.contains('show')){ closeModal('settingsModal'); return; }
       if ($('#infoModal').classList.contains('show')){ closeModal('infoModal'); return; }
+      if ($('#inspectModal').classList.contains('show')){ closeModal('inspectModal'); return; }
       S.selected = null; drawOverlay(); updateRightPanelVisibility(); return;
     }
     if (S.mode === 'comment' || S.mode === 'edit' || S.mode === 'measure'){
@@ -4087,7 +4347,8 @@
           <li><b>Native PDF</b> — real /Annots that Acrobat can also edit.</li>
           <li><b>Flattened only</b> — shapes baked into pixels, not editable anywhere.</li>
           <li><b>Legacy metadata</b> — older format with metadata-embedded shapes and password protection support.</li>
-        </ul>`;
+        </ul>
+        <p style="margin-top:10px"><b>Inspector:</b> enable it in Settings to see every stage of save/load.</p>`;
     } else {
       $('#infoTitle').textContent = 'Keyboard shortcuts';
       $('#infoSub').textContent = 'Speed up your workflow.';
@@ -4109,6 +4370,7 @@
   $('#sw-fit').addEventListener('click', () => setSetting('autoFitWidth', !settings.autoFitWidth));
   $('#sw-native').addEventListener('click', () => setSetting('useNativeAnnotations', !settings.useNativeAnnotations));
   $('#sw-flatten').addEventListener('click', () => setSetting('flattenOnSave', !settings.flattenOnSave));
+  $('#sw-inspect').addEventListener('click', () => setSetting('showInspector', !settings.showInspector));
   $('#resetSettings').addEventListener('click', () => {
     Object.assign(settings, DEFAULT_SETTINGS);
     saveSettings(); applySettings();
