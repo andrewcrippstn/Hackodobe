@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Hackodobe — PDF Editor</title>
+<link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -55,7 +57,7 @@
   .moderail{display:flex;flex-direction:column;gap:2px;padding:0 8px;flex:1;overflow-y:auto}
   .moderail::-webkit-scrollbar{width:0}
   .mode-btn{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;
-    color:#9aa4b8;font-size:12.5px;font-weight:500;transition:.15s;cursor:pointer;position:relative;
+    color:var(--muted);font-size:12.5px;font-weight:500;transition:.15s;cursor:pointer;position:relative;
     text-align:left;width:100%;white-space:nowrap}
   .mode-btn:hover{background:var(--panel-2);color:#fff}
   .mode-btn.active{background:linear-gradient(135deg, rgba(91,140,255,.2), rgba(139,92,246,.2));color:#fff;font-weight:600}
@@ -130,12 +132,12 @@
   .org-card.selected .org-check svg{opacity:1}
   .org-badge{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:5px;
     background:rgba(15,17,21,.75);color:#dfe4ee;font-size:9.5px;font-weight:600;backdrop-filter:blur(4px);z-index:3}
-  .workspace{flex:1;display:flex;overflow:hidden;min-height:0}
-  .viewer{flex:1;overflow:auto;background:radial-gradient(circle at 50% 0%,#1c212b 0%,#0f1115 60%);
-    display:flex;justify-content:center;align-items:flex-start;padding:26px;position:relative}
+  .workspace{flex:1;display:flex;overflow:hidden;min-height:0;position:relative}
+  .viewer{flex:1;overflow:auto;background:radial-gradient(circle at 50% 0%,var(--panel-3) 0%,var(--bg) 60%);
+    display:flex;justify-content:flex-start;align-items:flex-start;padding:26px;position:relative}
   .viewer.hand{cursor:grab}
   .viewer.hand:active{cursor:grabbing}
-  .page-wrap{position:relative;background:#fff;border-radius:2px;flex-shrink:0;
+  .page-wrap{position:relative;background:#fff;border-radius:2px;flex-shrink:0;margin:0 auto;
     box-shadow:0 12px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06)}
   .page-wrap canvas{display:block}
   #overlay{position:absolute;left:0;top:0;touch-action:none;z-index:2}
@@ -153,8 +155,103 @@
     font-size:15px;font-weight:600;color:#cfd9ff;pointer-events:none}
   .viewer.dragover .drop-hint{display:grid}
   .right-panel{width:280px;flex-shrink:0;background:var(--panel);border-left:1px solid var(--border);
-    display:flex;flex-direction:column}
+    display:flex;flex-direction:column;position:absolute;top:0;bottom:0;right:var(--sbw,0px);z-index:30;
+    box-shadow:-10px 0 28px rgba(0,0,0,.38)}
   .right-panel.hidden{display:none}
+
+  .rail-bottom{padding:8px;border-top:1px solid var(--border);flex-shrink:0}
+  .rail-bottom .mode-btn{width:100%}
+  .modal.settings-win{width:min(860px,94vw);height:min(640px,88vh);max-width:none;padding:0;display:flex;flex-direction:column;overflow:hidden}
+  .settings-header{display:grid;grid-template-columns:1fr minmax(0,320px) auto;grid-template-areas:"title search close";align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+  .settings-header h2{grid-area:title;margin:0;font-size:16px}
+  .settings-search{grid-area:search;display:flex;align-items:center;border:1px solid var(--border-2);border-radius:8px;background:var(--panel-2)}
+  .settings-search:focus-within{outline:2px solid var(--accent)}
+  .settings-search input{flex:1;min-width:0;height:34px;padding:0 10px;border:0;outline:0;background:none;color:inherit;font:inherit;font-size:13px}
+  #settings-clear{width:30px;height:30px;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
+  .settings-header .modal-close{grid-area:close;position:static}
+  .settings-body{flex:1;min-height:0;display:grid;grid-template-columns:190px 1fr}
+  .settings-nav{display:flex;flex-direction:column;gap:3px;padding:12px;border-right:1px solid var(--border);overflow:auto}
+  .settings-nav button{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:13px;text-align:left;white-space:nowrap;cursor:pointer}
+  .settings-nav button:hover{background:var(--panel-2);color:var(--text)}
+  .settings-nav button[aria-current]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text);font-weight:600}
+  .settings-nav button[data-count]::after{content:attr(data-count);opacity:.7}
+  .settings-nav button[data-count="0"]{opacity:.4}
+  .settings-content{overflow:auto;padding:16px 20px}
+  .settings-content h3{margin:0 0 10px;font-size:15px}
+  #settings-status{margin:0 0 8px;color:var(--muted);font-size:12px}
+  #settings-status:empty{margin:0}
+  .settings-win [hidden]{display:none!important}
+  .setting{padding:11px 12px;border-radius:8px}
+  .setting .setting-label{font-weight:600;font-size:13px}
+  .setting .setting-help{margin:3px 0 8px;color:var(--muted);font-size:12px}
+  .setting .check-row .setting-help{margin:2px 0 0}
+  .setting.is-found{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:2px solid var(--accent)}
+  .setting select,.setting input[type=text]{background:var(--panel-2);border:1px solid var(--border-2);color:var(--text);border-radius:7px;padding:7px 9px;font:inherit;font-size:13px}
+  .result-group{margin:12px 0 4px;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .result{padding:9px 12px;border-radius:8px;border-left:3px solid transparent;cursor:pointer;font-size:13px}
+  .result[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent);border-left-color:var(--accent)}
+  .result small{display:block;color:var(--muted)}
+  .result mark{background:none;color:inherit;text-decoration:underline 2px var(--accent)}
+  .tchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .tchip{border:1px solid var(--border-2);background:var(--panel-2);color:var(--muted);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+  .tchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;max-height:300px;overflow:auto;padding:4px}
+  .tcard{position:relative;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--border-2);border-radius:10px;background:var(--panel-2);color:var(--text);cursor:pointer;text-align:left;font:inherit}
+  .tcard:hover{border-color:var(--accent)}
+  .tcard[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+  .tprev{display:flex;height:54px;border-radius:6px;overflow:hidden;border:1px solid rgba(128,128,128,.3)}
+  .tp-rail{width:22%}
+  .tp-main{flex:1;padding:7px 6px;display:flex;flex-direction:column;gap:4px}
+  .tp-main b{display:block;height:4px;border-radius:2px;opacity:.55;width:90%}
+  .tp-main em{display:block;height:9px;width:44%;border-radius:3px;margin-top:2px}
+  .tname{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tmeta{font-size:10.5px;color:var(--muted)}
+  .tcheck{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--on-accent,#fff);font-size:12px;line-height:18px;text-align:center;font-weight:700}
+  .swatches{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0}
+  .swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+  .swatch[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:2px}
+  .cb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px;margin:8px 0}
+  .cb-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .cb-grid input[type=color]{width:44px;height:28px;padding:0;border:1px solid var(--border-2);border-radius:6px;background:none}
+  .row-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .warnline{font-size:12px;margin-top:6px;color:var(--muted)}
+  .warnline.bad{color:var(--danger)}
+  @media (max-width:640px){
+    .modal.settings-win{width:100vw;height:100vh;border-radius:0}
+    .settings-header{grid-template-columns:1fr auto;grid-template-areas:"title close" "search search"}
+    .settings-search input{height:42px;font-size:16px}
+    .settings-body{display:flex;flex-direction:column}
+    .settings-nav{flex:none;flex-direction:row;border-right:0;border-bottom:1px solid var(--border)}
+    .settings-content{flex:1;min-height:0}
+    .rail-bottom{border-top:0}
+  }
+  .h-group{display:flex;align-items:center;border:1px solid var(--border);border-radius:9px;background:var(--panel-2);padding:1px;margin:0 12px 0 0}
+  .h-icon{width:30px;height:30px;border-radius:7px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .h-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .h-icon:hover{background:var(--panel-3);color:var(--text)}
+  .h-icon:disabled{opacity:.35;cursor:default}
+  .h-icon:disabled:hover{background:transparent;color:var(--muted)}
+  .h-group .h-icon:first-child{border-radius:7px 0 0 7px}
+  .h-group .h-caret{width:20px;border-left:1px solid var(--border);border-radius:0 7px 7px 0}
+  .h-group .h-caret svg{width:12px;height:12px}
+  .h-group .h-icon[aria-expanded="true"]{background:rgba(91,140,255,.18);color:var(--accent)}
+  .history-popover{position:fixed;z-index:7000;display:none;flex-direction:column;width:300px;background:var(--panel);border:1px solid var(--border-2);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+  .history-popover.open{display:flex}
+  .hp-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px;font-weight:600;font-size:13px;color:var(--text)}
+  .hp-clear{border:0;background:transparent;color:var(--accent);font-size:11px;font-weight:500;cursor:pointer;padding:3px 6px;border-radius:5px}
+  .hp-clear:hover{background:rgba(91,140,255,.15)}
+  .hp-list{max-height:min(50vh,360px);overflow-y:auto;padding:0 6px 6px;display:flex;flex-direction:column;gap:1px}
+  .hp-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid transparent;border-radius:7px;background:transparent;cursor:pointer;text-align:left;font:inherit;font-size:12px;color:var(--text);width:100%}
+  .hp-item:hover,.hp-item:focus-visible{background:var(--panel-2);border-color:var(--border);outline:0}
+  .hp-item.current{background:rgba(91,140,255,.16);border-color:rgba(91,140,255,.4);color:var(--accent);font-weight:500}
+  .hp-item.future{color:var(--muted)}
+  .hp-dot{width:8px;height:8px;border-radius:50%;border:2px solid var(--muted);flex-shrink:0;box-sizing:border-box}
+  .hp-item.current .hp-dot{background:var(--accent);border-color:var(--accent)}
+  .hp-item.future .hp-dot{border-style:dashed}
+  .hp-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hp-time{font-size:10.5px;color:var(--muted);flex-shrink:0}
+  .hp-item.current .hp-time{color:var(--accent)}
+  .hp-foot{padding:7px 12px 9px;border-top:1px solid var(--border);font-size:10.5px;color:var(--muted);line-height:1.4}
   .panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 12px;
     font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;
     color:var(--muted);border-bottom:1px solid var(--border)}
@@ -165,7 +262,7 @@
   .prop-label em{font-style:normal;color:#c3cad8;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0}
   .props-tabs{display:flex;gap:2px;background:var(--panel-2);border:1px solid var(--border);
     border-radius:9px;padding:3px;margin-bottom:14px}
-  .props-tab{flex:1;padding:7px 4px;border-radius:7px;font-size:11px;font-weight:600;color:#9aa4b8;transition:.15s}
+  .props-tab{flex:1;padding:7px 4px;border-radius:7px;font-size:11px;font-weight:600;color:var(--muted);transition:.15s}
   .props-tab:hover{color:#fff;background:var(--panel-3)}
   .props-tab.active{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
   .props-tab-panel{display:none}
@@ -219,7 +316,7 @@
   .switch{position:relative;width:38px;height:22px;border-radius:12px;background:var(--panel-3);
     border:1px solid var(--border-2);transition:.18s;flex-shrink:0;cursor:pointer}
   .switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
-    background:#8a93a6;transition:.18s}
+    background:var(--muted);transition:.18s}
   .switch.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
   .switch.on::after{left:18px;background:#fff}
   .ratio-grid{display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;gap:6px;align-items:end}
@@ -238,7 +335,7 @@
   .statusbar .dot{width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
   .statusbar .pill{padding:3px 9px;border-radius:6px;background:var(--panel-2);border:1px solid var(--border);
     color:#b8c1d3;font-weight:500;display:inline-flex;align-items:center;gap:6px}
-  .statusbar .pill b{color:#e7eaf0;font-weight:600}
+  .statusbar .pill b{color:var(--text);font-weight:600}
   .page-nav{display:flex;align-items:center;gap:4px;background:var(--panel-2);border:1px solid var(--border);
     border-radius:8px;padding:2px 6px}
   .page-nav button{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#a9b2c4}
@@ -290,7 +387,7 @@
     font-size:12.5px;font-weight:500;color:#cfd5e2;background:var(--panel-2);
     border:1px solid var(--border);transition:.15s}
   .btn:hover{background:var(--panel-3);color:#fff;border-color:var(--border-2)}
-  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border:none;color:#fff;font-weight:600}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));border:none;color:var(--on-accent,#fff);font-weight:600}
   .btn-primary:hover{filter:brightness(1.08)}
 
   /* ===== Inspector modal styles ===== */
@@ -342,12 +439,12 @@
         <button class="hmenu-btn">File</button>
         <div class="hsubmenu">
           <button data-action="open">Open PDF… <span>Ctrl+O</span></button>
-          <button data-action="combine">Combine Files…</button>
           <hr>
-          <button data-action="save-native">Save PDF (native, editable) <span>Ctrl+S</span></button>
-          <button data-action="save-hybrid">Save PDF (hybrid: flat + editable) <span>Ctrl+Shift+S</span></button>
-          <button data-action="save-native-flat">Save PDF (flattened only)</button>
-          <button data-action="save-legacy">Save PDF (legacy metadata)</button>
+          <button data-action="save-native">Save PDF <span>Ctrl+S</span></button>
+          <hr>
+          <button data-action="save-native-flat">Export flattened copy</button>
+          <button data-action="export-protected">Export password-protected copy…</button>
+          <button data-action="save-hybrid">Export hybrid (flat + editable) <span>Ctrl+Shift+S</span></button>
           <hr>
           <button data-action="print">Print <span>Ctrl+P</span></button>
           <button data-action="settings">Settings… <span>Ctrl+,</span></button>
@@ -395,6 +492,11 @@
       </div>
     </nav>
     <div class="spacer"></div>
+    <div class="h-group" role="group" aria-label="History">
+      <button class="h-icon" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="h-icon" id="btn-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      <button class="h-icon h-caret" id="btn-history" title="History" aria-label="Show history" aria-haspopup="dialog" aria-expanded="false" disabled><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
   </header>
 
   <div class="content">
@@ -411,6 +513,9 @@
         <button class="mode-btn" data-mode="measure"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/></svg><span class="mode-label">Measure</span></button>
         <button class="mode-btn" data-mode="combine"><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="mode-label">Combine Files</span></button>
       </nav>
+      <div class="rail-bottom">
+        <button class="mode-btn" id="rail-settings" aria-label="Settings" aria-haspopup="dialog" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span class="mode-label">Settings</span></button>
+      </div>
     </aside>
 
     <aside class="toolpanel" id="toolpanel">
@@ -464,34 +569,65 @@
 <input type="file" id="imageInput" accept="image/*" hidden>
 
 <div class="modal-backdrop" id="settingsModal">
-  <div class="modal">
-    <div class="modal-head">
-      <div>
-        <div class="modal-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/></svg>Settings</div>
-        <div class="modal-sub">Preferences save automatically.</div>
+  <div class="modal settings-win" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <header class="settings-header">
+      <h2 id="settings-title">Settings</h2>
+      <div class="settings-search">
+        <input id="settings-query" type="text" role="combobox" autocomplete="off" aria-label="Search settings" aria-controls="settings-results" aria-expanded="false" aria-autocomplete="list" placeholder="Search settings">
+        <button type="button" id="settings-clear" aria-label="Clear search" hidden>&times;</button>
       </div>
-      <button class="modal-close" data-close="settingsModal"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="modal-body">
-      <div class="set-group"><div class="set-title">Save mode</div>
-        <div class="check-row"><div><div class="label">Native PDF annotations</div><div class="desc">Shapes stored as real /Annots</div></div><div class="switch" id="sw-native"></div></div>
-        <div class="check-row"><div><div class="label">Flatten on save by default</div></div><div class="switch" id="sw-flatten"></div></div>
+      <button class="modal-close" data-close="settingsModal" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="settings-body">
+      <nav class="settings-nav" aria-label="Settings categories">
+        <button type="button" data-category="general" aria-current="page">General</button>
+        <button type="button" data-category="comments">Comments</button>
+        <button type="button" data-category="appearance">Appearance</button>
+        <button type="button" data-category="saving">Saving</button>
+        <button type="button" data-category="advanced">Advanced</button>
+        <button type="button" data-category="about">About</button>
+      </nav>
+      <div class="settings-content">
+        <p id="settings-status" role="status"></p>
+        <div id="settings-results" role="listbox" aria-label="Matching settings" hidden></div>
+        <section data-panel="general"><h3>General</h3>
+          <div class="setting" data-setting data-keywords="right side inspector selection"><div class="check-row"><div><div class="label setting-label">Properties panel</div><div class="desc setting-help">Show the properties panel when a shape is selected.</div></div><div class="switch" id="sw-right" role="switch" tabindex="0" aria-label="Properties panel"></div></div></div>
+          <div class="setting" data-setting data-keywords="delete remove pages warning"><div class="check-row"><div><div class="label setting-label">Confirm before deleting pages</div><div class="desc setting-help">Ask first, so a page is not removed by accident.</div></div><div class="switch" id="sw-confirm" role="switch" tabindex="0" aria-label="Confirm before deleting pages"></div></div></div>
+          <div class="setting" data-setting data-keywords="zoom fit width scale open"><div class="check-row"><div><div class="label setting-label">Fit width on open</div><div class="desc setting-help">Zoom a newly opened PDF to the width of the window.</div></div><div class="switch" id="sw-fit" role="switch" tabindex="0" aria-label="Fit width on open"></div></div></div>
+        </section>
+        <section data-panel="comments" hidden><h3>Comments</h3>
+          <div class="setting" data-setting data-keywords="name author user who initials"><label class="setting-label" for="set-author">Author name</label><p class="setting-help">Stored with each comment you add, and shown to other PDF readers.</p><input type="text" id="set-author" maxlength="60" placeholder="User"></div>
+        </section>
+        <section data-panel="appearance" hidden><h3>Appearance</h3>
+          <div class="setting" data-setting data-keywords="dark night light system theme default colour color mode scheme"><label class="setting-label" for="set-mode">Colour mode</label><p class="setting-help">Use the theme as designed, force light or dark, or follow the device. Light or dark applies an adjusted version of the selected theme.</p>
+            <select id="set-mode"><option value="theme">Theme default</option><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></div>
+          <div class="setting" id="theme-row" data-setting data-keywords="theme palette skin colours colors gallery look"><div class="setting-label" id="theme-label">Theme</div><p class="setting-help">Choose a complete colour theme. <span id="theme-count"></span></p>
+            <input type="text" id="theme-q" placeholder="Search themes" aria-label="Search themes" autocomplete="off">
+            <div class="tchips" id="theme-filters" role="group" aria-label="Theme filters"></div>
+            <div class="tgrid" id="theme-grid" role="group" aria-labelledby="theme-label"></div></div>
+          <div class="setting" data-setting data-keywords="accent colour color highlight buttons links custom"><div class="setting-label" id="accent-label">Accent colour</div><p class="setting-help">Overrides the theme accent for buttons, links, focus and selection.</p>
+            <div class="swatches" id="accent-swatches" role="group" aria-labelledby="accent-label"></div>
+            <div class="row-btns"><label class="setting-help" for="accent-custom" style="margin:0;align-self:center">Custom</label><input type="color" id="accent-custom" aria-label="Custom accent colour"><button class="btn" id="accent-reset" type="button">Use theme accent</button></div></div>
+          <div class="setting" data-setting data-keywords="custom theme builder create save own colours background text"><div class="setting-label">Custom theme</div><p class="setting-help">Build your own theme. Changes preview live; save to keep them.</p>
+            <input type="text" id="cb-name" placeholder="Theme name" aria-label="Custom theme name" maxlength="40">
+            <div class="cb-grid"><label>Base <select id="cb-mode" aria-label="Base mode"><option value="d">Dark</option><option value="l">Light</option></select></label>
+              <label>Background <input type="color" id="cb-bg"></label><label>Surface <input type="color" id="cb-surface"></label><label>Text <input type="color" id="cb-text"></label><label>Accent <input type="color" id="cb-accent"></label></div>
+            <div class="warnline" id="cb-warn" role="status"></div>
+            <div class="row-btns"><button class="btn" id="cb-from" type="button">Start from current</button><button class="btn btn-primary" id="cb-save" type="button">Save as new</button><button class="btn" id="cb-update" type="button">Update selected</button><button class="btn" id="cb-delete" type="button">Delete</button><button class="btn" id="cb-revert" type="button">Revert preview</button></div></div>
+        </section>
+        <section data-panel="saving" hidden><h3>Saving</h3>
+          <div class="setting" data-setting data-keywords="annotations editable comments pdf format"><div class="check-row"><div><div class="label setting-label">Native PDF annotations</div><div class="desc setting-help">Save shapes and comments as real PDF annotations that other readers understand.</div></div><div class="switch" id="sw-native" role="switch" tabindex="0" aria-label="Native PDF annotations"></div></div></div>
+          <div class="setting" data-setting data-keywords="flat flatten bake export"><div class="check-row"><div><div class="label setting-label">Flatten on save by default</div><div class="desc setting-help">Bake shapes into the page instead of keeping them editable.</div></div><div class="switch" id="sw-flatten" role="switch" tabindex="0" aria-label="Flatten on save by default"></div></div></div>
+        </section>
+        <section data-panel="advanced" hidden><h3>Advanced</h3>
+          <div class="setting" data-setting data-keywords="diagnostics debug trace inspector developer"><div class="check-row"><div><div class="label setting-label">Show save and load inspector</div><div class="desc setting-help">Pause after saving or opening to show what was written and read back.</div></div><div class="switch" id="sw-inspect" role="switch" tabindex="0" aria-label="Show save and load inspector"></div></div></div>
+          <div class="setting" data-setting data-keywords="reset defaults restore factory"><div class="setting-label">Reset</div><p class="setting-help">Restore every setting, including the theme, to its default.</p><button class="btn" id="resetSettings" type="button">Reset defaults</button></div>
+        </section>
+        <section data-panel="about" hidden><h3>About</h3>
+          <div class="setting" data-setting data-keywords="version about libraries pdf.js pdf-lib jspdf licence"><div class="setting-label">Hackodobe PDF Editor</div><p class="setting-help">Edits PDFs in your browser; files never leave your device. Built on pdf.js 3.11, pdf-lib 1.17 and jsPDF 2.5.</p></div>
+          <div class="setting" data-setting data-keywords="shortcuts keys keyboard help"><div class="setting-label">Keyboard shortcuts</div><p class="setting-help">Ctrl+, opens settings. Ctrl+Z / Ctrl+Shift+Z undo and redo.</p></div>
+        </section>
       </div>
-      <div class="set-group"><div class="set-title">Panels</div>
-        <div class="check-row"><div><div class="label">Right properties panel</div></div><div class="switch" id="sw-right"></div></div>
-      </div>
-      <div class="set-group"><div class="set-title">Behavior</div>
-        <div class="check-row"><div><div class="label">Confirm before deleting pages</div></div><div class="switch" id="sw-confirm"></div></div>
-        <div class="check-row"><div><div class="label">Auto fit width on open</div></div><div class="switch" id="sw-fit"></div></div>
-      </div>
-      <div class="set-group"><div class="set-title">Diagnostics</div>
-        <div class="check-row"><div><div class="label">Show save/load inspector</div><div class="desc">Pause and show what the app identifies, writes and reads back</div></div><div class="switch" id="sw-inspect"></div></div>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" id="resetSettings">Reset defaults</button>
-      <div class="spacer"></div>
-      <button class="btn btn-primary" data-close="settingsModal">Done</button>
     </div>
   </div>
 </div>
@@ -544,6 +680,7 @@
   const META_PREFIX = 'HACKODOBE_ANN::';
   const ANN_META_PREFIX = '[HACKODOBE:';
   const ANN_META_SUFFIX = ']';
+  const PRIV_KEY = 'HackodobeData';   // private annotation key: base64 JSON (kind, id, author, styling)
   const HYBRID_ATTACH_NAME = 'hackodobe-editable.pdf';
   const HYBRID_MARKER = 'HACKODOBE_HYBRID::1';
 
@@ -562,6 +699,18 @@
   const toolpanelSub = $('#toolpanelSub'), rightPanel = $('#rightPanel');
   const propsBody = $('#propsBody'), propsTitle = $('#propsTitle');
   const leftRail = $('#leftRail');
+
+  /* The properties panel overlays the viewer, so the page never moves when it opens. These keep the covered part reachable:
+     an invisible marker widens the scrollable area by the panel width, and the panel stays clear of the viewer's scrollbar. */
+  const scrollRoom = document.createElement('div');
+  scrollRoom.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden';
+  viewer.appendChild(scrollRoom);
+  function updateScrollRoom(){
+    const open = getComputedStyle(rightPanel).display !== 'none';
+    document.querySelector('.workspace').style.setProperty('--sbw', (viewer.offsetWidth - viewer.clientWidth) + 'px');
+    scrollRoom.style.left = open ? (pageWrap.offsetLeft + pageWrap.offsetWidth + 26 + rightPanel.offsetWidth) + 'px' : '0px';
+  }
+  [viewer, pageWrap, rightPanel].forEach(el => new ResizeObserver(updateScrollRoom).observe(el));
   const pdfCtx = pdfCanvas.getContext('2d');
   const ovCtx = overlay.getContext('2d');
   const measureCtx = document.createElement('canvas').getContext('2d');
@@ -569,7 +718,8 @@
   const DEFAULT_SETTINGS = {
     showRightPanel: true, confirmDelete: true, autoFitWidth: true,
     lastMode: 'home', useNativeAnnotations: true, flattenOnSave: false,
-    showInspector: true
+    showInspector: true,
+    author: 'User', themeId: 'classic-dark', mode: 'theme', accent: null, customThemes: []
   };
   const settings = Object.assign({}, DEFAULT_SETTINGS, (() => {
     try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch(e){ return {}; }
@@ -663,7 +813,8 @@
   }
   function arrayToHex(rgb){
     if (!rgb || !rgb.length) return null;
-    const r = Math.round((rgb[0]||0)*255), g = Math.round((rgb[1]||0)*255), b = Math.round((rgb[2]||0)*255);
+    const k = rgb.BYTES_PER_ELEMENT ? 1 : 255;   // pdf.js gives 0-255 typed arrays; raw PDF arrays are 0-1
+    const r = Math.round((rgb[0]||0)*k), g = Math.round((rgb[1]||0)*k), b = Math.round((rgb[2]||0)*k);
     return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
   }
   function escapePDFString(s){
@@ -751,7 +902,11 @@
     if (e.target.checked) toast('Inspector hidden for this session');
   });
   $('#inspectCopy').addEventListener('click', () => {
+    const stages = [...document.querySelectorAll('#inspectBody .inspect-stage')];
+    const was = stages.map(st => st.classList.contains('open'));
+    stages.forEach(st => st.classList.add('open'));          // include collapsed stages in the copy
     const txt = $('#inspectBody').innerText;
+    stages.forEach((st, i) => st.classList.toggle('open', was[i]));
     navigator.clipboard.writeText(txt).then(() => toast('Trace copied to clipboard'))
       .catch(() => toast('Copy failed'));
   });
@@ -760,9 +915,9 @@
     const meta = {
       rot: a.rotation || 0,
       text: a.text || '',
-      textColor: a.textColor || '#111827',
-      textPosition: a.textPosition || 'middle',
-      fontSize: a.fontSize || 14,
+      textColor: a.textColor,
+      textPosition: a.textPosition,
+      fontSize: a.fontSize,
       autoSize: a.autoSize,
       startSymbol: a.startSymbol,
       endSymbol: a.endSymbol,
@@ -772,12 +927,147 @@
       cornerRadius: a.cornerRadius,
       lineCap: a.lineCap,
       aspectRatio: a.aspectRatio,
-      isMeasure: a.type === 'measure'
+      isMeasure: a.type === 'measure',
+      src: a.type === 'image' ? a.src : undefined,
+      opacity: a.opacity, color: a.type === 'image' ? a.color : undefined, size: (a.type === 'image' || a.type === 'highlight' || a.type === 'text') ? a.size : undefined,
+      kind: a.kind, id: a.id, author: a.author, created: a.created,
+      // exact geometry pdf.js cannot return: rotated shapes (/Rect is the rotated bbox), line direction (pdf.js normalises /L)
+      geom: (a.type === 'line' || a.type === 'measure') ? { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2 }
+          : a.type === 'callout' ? { tx: a.tx != null ? a.tx : (a.x + a.w*0.5 - a.w*0.3), ty: a.ty != null ? a.ty : (a.y + a.h + 40), x: a.x, y: a.y, w: a.w, h: a.h }
+          : a.type === 'text' ? { x: a.x, y: a.y }
+          : (a.rotation && a.w != null) ? { x: a.x, y: a.y, w: a.w, h: a.h } : undefined,
+      t: a.type
     };
     Object.keys(meta).forEach(k => { if (meta[k] === undefined) delete meta[k]; });
     const json = JSON.stringify(meta);
-    const b64 = btoa(unescape(encodeURIComponent(json)));
-    return ANN_META_PREFIX + b64 + ANN_META_SUFFIX;
+    return btoa(unescape(encodeURIComponent(json)));
+  }
+  function decodeMetaB64(b64){
+    try { return JSON.parse(decodeURIComponent(escape(atob(b64)))); } catch(e){ return null; }
+  }
+  function metaFor(annot, rawContents){
+    const priv = S.privMap && S.privMap[annot.id];
+    return (priv && decodeMetaB64(priv)) || decodeAnnMeta(rawContents) || {};
+  }
+  /* ===== Inspector tracing: what was written on save / read on load ===== */
+  const TRACE = { saved: [], loaded: [] };
+  const TRACE_FIELDS = ['type','id','kind','author','created','text','x','y','w','h','x1','y1','x2','y2','tx','ty','rotation','color','fill','fillOpacity','size','opacity','fontSize','textColor','textPosition','startSymbol','endSymbol','tailSymbol','cornerRadius','lineCap','autoSize','pointCount','srcLen'];
+  function traceShape(a){
+    const o = {}, r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+    TRACE_FIELDS.forEach(k => { if (a[k] !== undefined && a[k] !== null) o[k] = r2(a[k]); });
+    if (a.points) o.pointCount = a.points.length;
+    if (a.src) o.srcLen = a.src.length;
+    return o;
+  }
+  function slimMeta(m){ if (!m) return m; const c = Object.assign({}, m); if (c.src) c.src = '[' + c.src.length + ' chars]'; return c; }
+  function traceSaveStage(){
+    const rows = TRACE.saved; TRACE.saved = [];
+    try { sessionStorage.setItem('hk-last-save', JSON.stringify(rows.map(r => r.shape))); } catch(e){}
+    const comments = rows.filter(r => r.shape.kind === 'comment').length;
+    const html = rows.map((r, i) => `<div style="padding:4px 0;border-bottom:1px solid #2a2f3a">
+      <b>${i+1}. ${r.shape.type}</b> ${r.shape.kind === 'comment' ? '· <span style="color:#8fb0ff">comment by ' + escapeHtml(r.shape.author || '?') + '</span>' : '· shape'}
+      ${r.written ? '→ /' + escapeHtml(r.written.Subtype) + (r.written.hasAP ? ' (+appearance)' : ' (no appearance)') + ' · private data ' + r.written.privateBytes + ' B' : '<span style="color:#ef4444">→ NOT WRITTEN</span>'}
+      <div style="color:#8a93a6;font-size:11px">text: ${escapeHtml(JSON.stringify(r.shape.text || ''))} · /Contents: ${escapeHtml(JSON.stringify(r.written && r.written.Contents || ''))}</div></div>`).join('');
+    INSPECT.stage(comments || rows.length ? 'ok' : 'info', 'Annotations written to PDF', rows.length + ' shape(s) · ' + comments + ' comment(s)', html, JSON.stringify(rows, null, 1));
+  }
+  // Renders each page with and without the PDF's own annotation drawings and reports pixels that only exist in the former.
+  async function traceFlatContent(doc, unconv){
+    try {
+      const rows = []; let total = 0;
+      for (let p = 1; p <= Math.min(doc.numPages, 5); p++){
+        const page = await doc.getPage(p), vp = page.getViewport({ scale: 1 }), px = [];
+        for (const mode of [0, 1]){
+          const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+          const cx = c.getContext('2d', { willReadFrequently: true }); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: cx, viewport: vp, annotationMode: mode }).promise;
+          px.push(cx.getImageData(0, 0, c.width, c.height).data);
+        }
+        const annots = await page.getAnnotations({ intent: 'display' });
+        annots.forEach((an, i) => {
+          if (['Link', 'Popup'].includes(an.subtype) || !an.rect) return;
+          const [x1, y1, x2, y2] = vp.convertToViewportRectangle(an.rect);
+          let n = 0;
+          for (let y = Math.max(0, Math.floor(Math.min(y1, y2))); y < Math.min(vp.height, Math.ceil(Math.max(y1, y2))); y++)
+            for (let x = Math.max(0, Math.floor(Math.min(x1, x2))); x < Math.min(vp.width, Math.ceil(Math.max(x1, x2))); x++){
+              const k = (y * Math.ceil(vp.width) + x) * 4;
+              if (Math.abs(px[0][k] - px[1][k]) + Math.abs(px[0][k+1] - px[1][k+1]) + Math.abs(px[0][k+2] - px[1][k+2]) > 24) n++;
+            }
+          total += n; rows.push(`<div>p${p} #${i+1} /${escapeHtml(an.subtype)}${an.contentsObj && an.contentsObj.str ? ' "' + escapeHtml(an.contentsObj.str.slice(0, 20)) + '"' : ''}: <b>${n}</b> px drawn by the PDF itself</div>`);
+        });
+      }
+      INSPECT.stage(unconv ? 'warn' : 'ok', 'Flat content check (PDF-drawn annotations)', total + ' px · ' + (unconv ? unconv + ' annotation(s) not editable, left baked in the page' : 'hidden in editor, so nothing shows twice'),
+        '<i>Pixels that exist only because pdf.js paints each annotation\'s saved drawing onto the page. ' + (unconv ? 'Some annotations could not be converted, so these stay visible.' : 'All annotations are editable shapes, so the editor and Save skip these.') + '</i>' + rows.join(''));
+    } catch(e){ console.warn('traceFlatContent failed', e); }
+  }
+  function traceLoadStage(){
+    const loaded = TRACE.loaded; TRACE.loaded = [];
+    let snap = []; try { snap = JSON.parse(sessionStorage.getItem('hk-last-save') || '[]'); } catch(e){}
+    const used = new Set(); let same = 0, bad = 0;
+    const html = loaded.map((r, i) => {
+      let m = r.shape ? snap.findIndex((s, j) => !used.has(j) && s.id && s.id === r.shape.id) : -1;
+      if (m < 0 && snap[i] && !used.has(i)) m = i;
+      if (m >= 0) used.add(m);
+      const diffs = [];
+      if (!r.shape) diffs.push('annotation was NOT converted to a shape (subtype ' + r.pdfjs.subtype + ')');
+      else if (m >= 0) TRACE_FIELDS.forEach(f => {
+        const sv = snap[m][f], lv = r.shape[f];
+        if (sv !== undefined && String(sv).toLowerCase() !== String(lv).toLowerCase()) diffs.push(`${f}: ${JSON.stringify(sv)} → ${JSON.stringify(lv)}`);
+      });
+      if (!r.privateFound) diffs.push('private /' + PRIV_KEY + ' data NOT found for this annotation');
+      diffs.length ? bad++ : same++;
+      return `<div style="padding:4px 0;border-bottom:1px solid #2a2f3a"><b>${i+1}. /${escapeHtml(r.pdfjs.subtype)}</b> → ${r.shape ? r.shape.type : '—'}
+        ${r.shape && r.shape.kind === 'comment' ? '· <span style="color:#8fb0ff">comment by ' + escapeHtml(r.shape.author || '?') + '</span>' : '· shape'}
+        · ${m >= 0 ? (diffs.length ? '<span style="color:#f59e0b">' + diffs.length + ' difference(s)</span>' : '<span style="color:#22c55e">identical to saved</span>') : 'no saved snapshot to compare'}
+        ${diffs.map(d => '<div style="color:#f59e0b;font-size:11px">✗ ' + escapeHtml(d) + '</div>').join('')}</div>`;
+    }).join('');
+    const missing = snap.filter((s, j) => !used.has(j));
+    const miss = missing.length ? `<div style="color:#ef4444;padding-top:6px">Saved but not loaded back (${missing.length}): ${missing.map(s => escapeHtml(s.type + ' ' + (s.id || ''))).join(', ')}</div>` : '';
+    INSPECT.stage(bad || missing.length ? 'warn' : 'ok', 'Saved vs loaded', `${same} identical · ${bad} with differences${missing.length ? ' · ' + missing.length + ' missing' : ''}`,
+      (snap.length ? '' : '<i>No save snapshot in this browser tab yet — save, then reopen the file in the same tab to get a diff.</i>') + html + miss,
+      JSON.stringify(loaded, null, 1));
+  }
+  // reads the private /HackodobeData key (pdf.js does not expose custom keys)
+  // pdf-lib's decodeText() spreads the whole string into one call and overflows the stack on large values (big images)
+  function pdfStrAscii(v){
+    if (!v) return '';
+    if (!v.asBytes) return v.decodeText ? v.decodeText() : String(v);
+    const b = v.asBytes(); let out = '';
+    for (let i = 0; i < b.length; i += 8192) out += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return out;
+  }
+  async function readPrivateData(doc){
+    const map = {};
+    try {
+      const { PDFDocument, PDFName, PDFDict } = PDFLib;
+      const pd = await PDFDocument.load(await doc.getData(), { ignoreEncryption: true, updateMetadata: false });
+      for (const page of pd.getPages()){
+        const annots = page.node.Annots();
+        if (!annots) continue;
+        for (let i = 0; i < annots.size(); i++){
+          try {   // one bad annotation must not hide the others
+            const ref = annots.get(i), d = annots.lookupMaybe(i, PDFDict);
+            const v = d && d.get(PDFName.of(PRIV_KEY));
+            if (v) map[ref.objectNumber + 'R' + (ref.generationNumber ? ref.generationNumber : '')] = pdfStrAscii(v);
+          } catch(e){ console.warn('private data unreadable for annotation', i, e); }
+        }
+      }
+    } catch(e){ console.warn('readPrivateData failed', e); }
+    return map;
+  }
+  // standard fields any reader understands + the private key; Contents stays plain text
+  function applyHkFields(dict, a, PDFString){
+    dict.NM = PDFString.of(String(a.id || ''));
+    dict[PRIV_KEY] = PDFString.of(encodeAnnMeta(a));
+    if (a.kind === 'comment'){
+      dict.T = PDFString.of(a.author || 'User');
+      const d = new Date(a.created || Date.now()), p = n => String(n).padStart(2, '0');
+      const ds = 'D:' + d.getUTCFullYear() + p(d.getUTCMonth()+1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
+      dict.CreationDate = PDFString.of(ds); dict.M = PDFString.of(ds);
+    }
+  }
+  function stampComment(a){
+    if (S.mode !== 'comment') return;
+    a.kind = 'comment'; a.author = settings.author || 'User'; a.created = Date.now();
   }
   function decodeAnnMeta(contents){
     if (!contents || typeof contents !== 'string') return null;
@@ -803,33 +1093,122 @@
     S.history.push(snapState());
     if (S.history.length > 80) S.history.shift();
     S.future.length = 0;
+    refreshHistoryUI();
+  }
+  function applyState(json){
+    const st = JSON.parse(json);
+    S.pageOrder = st.order; S.annotations = st.anns;
+    if (st.wm) S.watermark = st.wm;
+    if (st.prot) S.protection = st.prot;
+    S.selected = null;
+    S.pageNum = clamp(S.pageNum, 1, S.pageOrder.length || 1);
+    renderPage(S.pageNum);
+    if (S.mode === 'organize') renderToolPanel();
+    updateRightPanelVisibility();
   }
   function undo(){
     if (!S.history.length) return toast('Nothing to undo');
     S.future.push(snapState());
-    const st = JSON.parse(S.history.pop());
-    S.pageOrder = st.order; S.annotations = st.anns;
-    if (st.wm) S.watermark = st.wm;
-    if (st.prot) S.protection = st.prot;
-    S.selected = null;
-    S.pageNum = clamp(S.pageNum, 1, S.pageOrder.length || 1);
-    renderPage(S.pageNum);
-    if (S.mode === 'organize') renderToolPanel();
-    updateRightPanelVisibility();
+    applyState(S.history.pop());
+    refreshHistoryUI();
   }
   function redo(){
     if (!S.future.length) return toast('Nothing to redo');
     S.history.push(snapState());
-    const st = JSON.parse(S.future.pop());
-    S.pageOrder = st.order; S.annotations = st.anns;
-    if (st.wm) S.watermark = st.wm;
-    if (st.prot) S.protection = st.prot;
-    S.selected = null;
-    S.pageNum = clamp(S.pageNum, 1, S.pageOrder.length || 1);
-    renderPage(S.pageNum);
-    if (S.mode === 'organize') renderToolPanel();
-    updateRightPanelVisibility();
+    applyState(S.future.pop());
+    refreshHistoryUI();
   }
+
+  /* ===== History: readable step labels, header buttons, dropdown ===== */
+  const SHAPE_NAME = { rect:'rectangle', ellipse:'ellipse', line:'line', callout:'callout', text:'text', pen:'freehand stroke', highlight:'highlight', image:'image', measure:'measurement' };
+  const GEOM_KEYS = ['x','y','x1','y1','x2','y2','tx','ty','points'];
+  const STYLE_KEYS = ['color','fill','fillOpacity','opacity','size','fontSize','textColor','lineCap','cornerRadius','startSymbol','endSymbol','tailSymbol'];
+  function flatShapes(st){ const m = new Map(); Object.keys(st.anns || {}).forEach(pid => (st.anns[pid] || []).forEach(a => m.set(a.id, a))); return m; }
+  function shapeLabel(a){
+    const t = (a.text || '').trim(), noun = a.kind === 'comment' ? 'comment' : (SHAPE_NAME[a.type] || a.type);
+    return noun + (t ? ' “' + (t.length > 24 ? t.slice(0, 24) + '…' : t) + '”' : '');
+  }
+  function describeChange(prev, next){
+    let p, n; try { p = typeof prev === 'string' ? JSON.parse(prev) : prev; n = typeof next === 'string' ? JSON.parse(next) : next; } catch(e){ return 'Changed document'; }
+    const parts = [], A = flatShapes(p), B = flatShapes(n);
+    const added = [...B.keys()].filter(k => !A.has(k)), removed = [...A.keys()].filter(k => !B.has(k));
+    if (added.length) parts.push(added.length === 1 ? 'Added ' + shapeLabel(B.get(added[0])) : 'Added ' + added.length + ' shapes');
+    if (removed.length) parts.push(removed.length === 1 ? 'Deleted ' + shapeLabel(A.get(removed[0])) : 'Deleted ' + removed.length + ' shapes');
+    const changed = [...B.keys()].filter(k => A.has(k) && JSON.stringify(A.get(k)) !== JSON.stringify(B.get(k)));
+    if (changed.length === 1){
+      const a0 = A.get(changed[0]), a1 = B.get(changed[0]);
+      const diff = Object.keys(Object.assign({}, a0, a1)).filter(k => JSON.stringify(a0[k]) !== JSON.stringify(a1[k]));
+      let verb = 'Edited';
+      if (diff.every(k => GEOM_KEYS.includes(k))) verb = 'Moved';
+      else if (diff.every(k => GEOM_KEYS.includes(k) || k === 'w' || k === 'h' || k === 'rotation')) verb = diff.includes('rotation') ? 'Rotated' : 'Resized';
+      else if (diff.includes('text') && diff.every(k => k === 'text' || k === 'w' || k === 'h' || STYLE_KEYS.includes(k))) verb = 'Edited text of';
+      else if (diff.every(k => STYLE_KEYS.includes(k))) verb = 'Restyled';
+      parts.push(verb + ' ' + shapeLabel(a1));
+    } else if (changed.length > 1) parts.push('Edited ' + changed.length + ' shapes');
+    const po = p.order || [], no = n.order || [];
+    if (JSON.stringify(po) !== JSON.stringify(no)){
+      if (no.length > po.length) parts.push('Added ' + (no.length - po.length) + ' page' + (no.length - po.length > 1 ? 's' : ''));
+      else if (no.length < po.length) parts.push('Deleted ' + (po.length - no.length) + ' page' + (po.length - no.length > 1 ? 's' : ''));
+      else if (JSON.stringify(po.map(e => e.id)) !== JSON.stringify(no.map(e => e.id))) parts.push('Reordered pages');
+      else parts.push('Rotated page');
+    }
+    if (JSON.stringify(p.wm) !== JSON.stringify(n.wm)) parts.push('Edited watermark');
+    if (JSON.stringify(p.prot) !== JSON.stringify(n.prot)) parts.push('Changed protection');
+    return parts.length === 0 ? 'Changed document' : parts.length <= 2 ? parts.join(' · ') : 'Multiple changes';
+  }
+  const histStates = () => [].concat(S.history, [snapState()], S.future.slice().reverse());   // oldest -> newest, current at S.history.length
+  function gotoStateIndex(i){
+    const all = histStates(), cur = S.history.length;
+    if (i === cur || i < 0 || i >= all.length) return;
+    S.history = all.slice(0, i); S.future = all.slice(i + 1).reverse();
+    applyState(all[i]); refreshHistoryUI();
+  }
+  const btnUndo = $('#btn-undo'), btnRedo = $('#btn-redo'), btnHist = $('#btn-history');
+  const histPop = document.createElement('div');
+  histPop.className = 'history-popover'; histPop.id = 'history-popover'; histPop.setAttribute('role', 'dialog'); histPop.setAttribute('aria-label', 'History');
+  document.body.appendChild(histPop);
+  function refreshHistoryUI(){
+    btnUndo.disabled = !S.history.length; btnRedo.disabled = !S.future.length; btnHist.disabled = !S.history.length && !S.future.length;
+    if (btnHist.disabled) closeHistory();
+    else if (histPop.classList.contains('open')) renderHistoryPopover();
+  }
+  function renderHistoryPopover(){
+    const all = histStates(), cur = S.history.length, parsed = all.map(j => JSON.parse(j)), rows = [];
+    for (let i = all.length - 1; i >= 0; i--){                // newest first
+      if (i > 0 && all[i] === all[i - 1]) continue;           // a step that changed nothing
+      const label = i === 0 ? 'Start' : describeChange(parsed[i - 1], parsed[i]);
+      rows.push(`<button class="hp-item${i === cur ? ' current' : i > cur ? ' future' : ''}" data-i="${i}" role="option"><span class="hp-dot"></span><span class="hp-label">${escapeHtml(label)}</span><span class="hp-time">${i === cur ? 'Current' : i > cur ? 'Redo' : ''}</span></button>`);
+    }
+    histPop.innerHTML = `<div class="hp-head"><span>History</span><button class="hp-clear" type="button">Clear</button></div>
+      <div class="hp-list" role="listbox">${rows.join('')}</div>
+      <div class="hp-foot">Click a step to jump to it · greyed steps can be redone · this session only</div>`;
+  }
+  function openHistory(){
+    if (btnHist.disabled) return;
+    renderHistoryPopover();
+    const r = btnHist.getBoundingClientRect();
+    histPop.style.top = (r.bottom + 6) + 'px'; histPop.style.right = Math.max(8, window.innerWidth - r.right - 8) + 'px'; histPop.style.left = 'auto';
+    histPop.classList.add('open'); btnHist.setAttribute('aria-expanded', 'true');
+    (histPop.querySelector('.hp-item.current') || histPop.querySelector('.hp-item'))?.focus();
+  }
+  function closeHistory(){ histPop.classList.remove('open'); btnHist.setAttribute('aria-expanded', 'false'); }
+  btnUndo.addEventListener('click', undo);
+  btnRedo.addEventListener('click', redo);
+  btnHist.addEventListener('click', () => histPop.classList.contains('open') ? closeHistory() : openHistory());
+  btnUndo.addEventListener('mouseenter', () => { if (S.history.length) btnUndo.title = 'Undo: ' + describeChange(S.history[S.history.length - 1], snapState()) + ' (Ctrl+Z)'; });
+  btnRedo.addEventListener('mouseenter', () => { if (S.future.length) btnRedo.title = 'Redo: ' + describeChange(snapState(), S.future[S.future.length - 1]) + ' (Ctrl+Shift+Z)'; });
+  histPop.addEventListener('click', e => {
+    if (e.target.closest('.hp-clear')){ S.history = []; S.future = []; refreshHistoryUI(); return; }
+    const it = e.target.closest('.hp-item'); if (it){ gotoStateIndex(Number(it.dataset.i)); btnHist.focus(); }
+  });
+  histPop.addEventListener('keydown', e => {
+    const items = [...histPop.querySelectorAll('.hp-item')], k = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown'){ e.preventDefault(); items[Math.min(items.length - 1, k + 1)]?.focus(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); items[Math.max(0, k - 1)]?.focus(); }
+    else if (e.key === 'Escape'){ e.preventDefault(); closeHistory(); btnHist.focus(); }
+  });
+  document.addEventListener('mousedown', e => { if (histPop.classList.contains('open') && !histPop.contains(e.target) && !btnHist.contains(e.target)) closeHistory(); });
+  refreshHistoryUI();
 
   async function pageDim(entry, scale){
     scale = scale || 1;
@@ -957,10 +1336,13 @@
 
       S.pdfDoc = doc;
       S.annotations = {};
-      S.history = []; S.future = []; S.selected = null;
+      S.history = []; S.future = []; S.selected = null; refreshHistoryUI();
       S.pageOrder = [];
       for (let i = 1; i <= doc.numPages; i++) S.pageOrder.push({ id: newId(), src: i, rot: 0 });
 
+      S.privMap = await readPrivateData(doc);
+      TRACE.loaded = [];
+      S.annotMode = 1;
       let nativeCount = 0;
       const nativePerPage = {};
       try {
@@ -1024,6 +1406,13 @@
         INSPECT.stage('ok', 'Per-annotation breakdown', allLoaded.length + ' shape(s)',
           '', rows + (allLoaded.length > 60 ? `\n...and ${allLoaded.length - 60} more` : ''));
       }
+      if (TRACE.loaded.length){
+        // every annotation became an editable shape -> stop pdf.js painting the PDF's own copies (they would show twice)
+        const unconv = TRACE.loaded.filter(r => !r.shape && !['Link', 'Popup'].includes(r.pdfjs.subtype)).length;
+        S.annotMode = unconv ? 1 : 0;
+        traceLoadStage();
+        await traceFlatContent(doc, unconv);
+      }
 
       S.pageNum = 1;
       if (settings.autoFitWidth) await fitWidth(); else await renderPage(1);
@@ -1079,16 +1468,34 @@
   }
 
   function pdfAnnotToShape(annot, pageH){
+    const shape = pdfAnnotToShapeRaw(annot, pageH);
+    const rawC = (annot.contentsObj && annot.contentsObj.str) || annot.contents || '';
+    const meta = metaFor(annot, rawC);
+    if (shape && meta.id) shape.id = meta.id;
+    if (shape && meta.kind === 'comment'){ shape.kind = 'comment'; shape.author = meta.author; shape.created = meta.created; }
+    if (shape && meta.geom) Object.assign(shape, meta.geom);
+    if (shape){   // fields with no standard PDF slot (or that a subtype loader skips) come from the private data
+      for (const k of ['lineCap','fontSize','textColor','autoSize']) if (shape[k] === undefined && meta[k] !== undefined) shape[k] = meta[k];
+      if (meta.opacity != null) shape.opacity = meta.opacity;
+      if (shape.type === 'image' && meta.color) shape.color = meta.color;
+      if ((shape.type === 'image' || shape.type === 'highlight' || shape.type === 'text') && meta.size != null) shape.size = meta.size;   // no standard border for these
+    }
+    TRACE.loaded.push({ pdfjs: { subtype: annot.subtype, id: annot.id, contents: rawC.slice(0, 80), title: annot.titleObj && annot.titleObj.str,
+        hasAppearance: !!annot.hasAppearance, rect: (annot.rect || []).map(v => Math.round(v * 100) / 100) },
+      privateFound: !!(S.privMap && S.privMap[annot.id]), meta: slimMeta(meta), shape: shape ? traceShape(shape) : null });
+    return shape;
+  }
+  function pdfAnnotToShapeRaw(annot, pageH){
     const [rx1, ry1, rx2, ry2] = annot.rect;
     const canvasRectX1 = rx1;
     const canvasRectY1 = pageH - ry2;
     const canvasRectW = Math.max(2, rx2 - rx1);
     const canvasRectH = Math.max(2, ry2 - ry1);
     const rawContents = (annot.contentsObj && annot.contentsObj.str) || annot.contents || '';
-    const meta = decodeAnnMeta(rawContents) || {};
+    const meta = metaFor(annot, rawContents);
     const userText = stripAnnMeta(rawContents) || meta.text || '';
     const stroke = arrayToHex(annot.color) || '#2563eb';
-    const fill = arrayToHex(annot.interiorColor);
+    const fill = arrayToHex(annot.interiorColor) || (meta.fill != null ? meta.fill : null);
     const lineWidth = (annot.borderStyle && annot.borderStyle.width) || 2;
     const rotation = meta.rot || 0;
 
@@ -1127,8 +1534,8 @@
           autoSize: meta.autoSize !== false };
       }
       case 'FreeText': {
-        const CL = annot.calloutLine;
-        if (CL && CL.length >= 4){
+        const CL = annot.calloutLine || (meta.t === 'callout' && meta.geom ? [meta.geom.tx, pageH - meta.geom.ty] : null);
+        if (CL && CL.length >= 2){
           const ptx = CL[0], pty = pageH - CL[1];
           return { id: newId(), type: 'callout',
             x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
@@ -1152,12 +1559,18 @@
         if (!lists || !lists.length) return null;
         const pts = [];
         for (const l of lists[0]){
-          if (l && l.length >= 2) pts.push({ x: l[0], y: pageH - l[1] });
+          if (!l) continue;
+          if (Array.isArray(l) && l.length >= 2) pts.push({ x: l[0], y: pageH - l[1] });
+          else if (l.x != null) pts.push({ x: l.x, y: pageH - l.y });
         }
         return { id: newId(), type: 'pen', points: pts,
           color: stroke, stroke: stroke, size: lineWidth,
           opacity: 1, lineCap: meta.lineCap || 'round', rotation };
       }
+      case 'Stamp':
+        if (meta.t !== 'image' || !meta.src) return null;
+        return { id: newId(), type: 'image', x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
+          src: meta.src, rotation, cornerRadius: meta.cornerRadius || 0, opacity: 1, text: userText };
       case 'Highlight':
         return { id: newId(), type: 'highlight',
           x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
@@ -1193,7 +1606,7 @@
       if (token !== renderToken) return;
       const totalRot = ((page.rotate + entry.rot) % 360 + 360) % 360;
       const vp = page.getViewport({ scale: S.scale, rotation: totalRot });
-      await page.render({ canvasContext: pdfCtx, viewport: vp,
+      await page.render({ canvasContext: pdfCtx, viewport: vp, annotationMode: S.annotMode == null ? 1 : S.annotMode,
         transform: DPR !== 1 ? [DPR,0,0,DPR,0,0] : null }).promise;
     } else {
       pdfCtx.setTransform(DPR * S.scale, 0, 0, DPR * S.scale, 0, 0);
@@ -2095,7 +2508,7 @@
 
   function onPointerUp(){
     if (S.drag){
-      if (S.drag.moved){ S.history.push(S.drag.before); S.future.length = 0; }
+      if (S.drag.moved){ S.history.push(S.drag.before); S.future.length = 0; refreshHistoryUI(); }
       S.drag = null; return;
     }
     if (drawing){ drawing = false; commitDraft(); }
@@ -2190,6 +2603,7 @@
     pushHistory();
     const arr = currentAnns();
     if (!d.id) d.id = newId();
+    stampComment(d);
     arr.push(d);
     drawOverlay();
     S.selected = d;
@@ -2234,6 +2648,8 @@
     const t = { type:'text', id:newId(),
       x: parseFloat(textInput.dataset.px), y: parseFloat(textInput.dataset.py),
       text: val, color:'#111827', size: ts.size, opacity: ts.opacity, rotation: 0 };
+    if (!t.id) t.id = newId();
+    stampComment(t);
     currentAnns().push(t);
     S.selected = t;
     S.tool = 'select';
@@ -2344,7 +2760,7 @@
     setZoom(S.scale * (e.deltaY < 0 ? 1.12 : 0.89));
   }, { passive:false });
 
-  document.querySelectorAll('.mode-btn').forEach(btn => {
+  document.querySelectorAll('#moderail .mode-btn').forEach(btn => {
     btn.addEventListener('click', () => setMode(btn.dataset.mode));
   });
   function setMode(mode){
@@ -2352,7 +2768,7 @@
     if (shapeTextInput.style.display === 'block') commitShapeText();
     S.mode = mode;
     settings.lastMode = mode; saveSettings();
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    document.querySelectorAll('#moderail .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
     if (mode !== 'comment' && mode !== 'edit'){ S.tool = 'select'; S.selected = null; S.draft = null; }
     else S.tool = 'select';
     renderToolPanel();
@@ -2378,7 +2794,7 @@
       comment:{title:'Comment',sub:'Annotate, highlight and markup'},
       fillsign:{title:'Fill & Sign',sub:'Placeholders'},
       convert:{title:'Convert / Export',sub:'Export pages'},
-      protect:{title:'Protect',sub:'Password (legacy mode only)'},
+      protect:{title:'Protect',sub:'Password-protected copy'},
       measure:{title:'Measure',sub:'Measure distances'},
       combine:{title:'Combine Files',sub:'Merge PDFs'}
     }[mode];
@@ -2397,21 +2813,13 @@
     if (mode === 'comment') syncToolCardStates();
   }
   function homePanelHTML(){
-    return `<div class="panel-note purple"><b>Hybrid save</b> — flatten the PDF for sharing, but embed an editable layer so you can reopen and edit later.</div>
-      <div class="tool-section"><div class="tool-section-title">Save options</div>
+    return `<div class="panel-note purple"><b>Save PDF</b> keeps comments and shapes as real, editable annotations. Use the exports for a flattened or password-protected copy.</div>
+      <div class="tool-section"><div class="tool-section-title">Save</div>
         <div class="tool-grid">
-          <button class="tool-card hybrid" data-action="save-hybrid">
-            <svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/><path d="M9 13l3 3 3-3"/><path d="M12 10v6"/></svg>
-            <span>Save hybrid PDF</span>
-          </button>
-          <button class="tool-card" data-action="save-native">
-            <svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/><path d="M15 4v5h5"/></svg>
-            <span>Save native PDF</span>
-          </button>
-          <button class="tool-card" data-action="save-native-flat">
-            <svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg>
-            <span>Save flattened only</span>
-          </button>
+          <button class="tool-card hybrid" data-action="save-native"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/><path d="M15 4v5h5"/></svg><span>Save PDF</span></button>
+          <button class="tool-card" data-action="save-native-flat"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export flattened copy</span></button>
+          <button class="tool-card" data-action="export-protected"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export password-protected copy</span></button>
+          <button class="tool-card" data-action="save-hybrid"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export hybrid (flat + editable)</span></button>
         </div>
       </div>
       <div class="tool-section"><div class="tool-section-title">Quick actions</div>
@@ -2510,11 +2918,10 @@
   function convertPanelHTML(){
     return `<div class="tool-section"><div class="tool-section-title">Save</div>
         <div class="tool-grid">
-          <button class="tool-card hybrid" data-action="save-hybrid">
-            <svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Save hybrid PDF</span>
-          </button>
-          <button class="tool-card" data-action="save-native"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Save native PDF</span></button>
-          <button class="tool-card" data-action="save-native-flat"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Save flattened</span></button>
+          <button class="tool-card hybrid" data-action="save-native"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/><path d="M15 4v5h5"/></svg><span>Save PDF</span></button>
+          <button class="tool-card" data-action="save-native-flat"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export flattened copy</span></button>
+          <button class="tool-card" data-action="export-protected"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export password-protected copy</span></button>
+          <button class="tool-card" data-action="save-hybrid"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export hybrid (flat + editable)</span></button>
         </div>
       </div>
       <div class="tool-section"><div class="tool-section-title">Export</div>
@@ -2526,7 +2933,7 @@
   }
   function protectPanelHTML(){
     const p = S.protection;
-    return `<div class="panel-note"><b>Password protection</b> — only in legacy save mode.</div>
+    return `<div class="panel-note"><b>Password protection</b> — applied when you export a password-protected copy (a flattened PDF, so annotations are baked in).</div>
       <div class="tool-section"><div class="tool-section-title">Password</div>
         <div class="toggle-row">
           <div><div class="toggle-label">Protect with password</div></div>
@@ -2543,9 +2950,9 @@
         <div class="toggle-row"><div><div class="toggle-label">Allow modifying</div></div><div class="switch ${p.allowModifying?'on':''}" data-perm="allowModifying"></div></div>
         ` : ''}
       </div>
-      <div class="tool-section"><div class="tool-section-title">Save</div>
+      <div class="tool-section"><div class="tool-section-title">Export</div>
         <div class="tool-grid">
-          <button class="tool-card" data-action="save-legacy"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Save (legacy with encryption)</span></button>
+          <button class="tool-card" data-action="export-protected"><svg viewBox="0 0 24 24"><path d="M6 4h9l5 5v11H6z"/></svg><span>Export password-protected copy</span></button>
         </div>
       </div>`;
   }
@@ -2652,7 +3059,7 @@
         const page = await S.pdfDoc.getPage(entry.src);
         const totalRot = ((page.rotate + entry.rot) % 360 + 360) % 360;
         const vp = page.getViewport({ scale, rotation: totalRot });
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        await page.render({ canvasContext: ctx, viewport: vp, annotationMode: S.annotMode == null ? 1 : S.annotMode }).promise;
       } else {
         ctx.save(); ctx.scale(scale, scale); drawDemoPage(ctx); ctx.restore();
       }
@@ -3338,7 +3745,7 @@
       const page = await S.pdfDoc.getPage(entry.src);
       const totalRot = ((page.rotate + entry.rot) % 360 + 360) % 360;
       const vp = page.getViewport({ scale, rotation: totalRot });
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      await page.render({ canvasContext: ctx, viewport: vp, annotationMode: S.annotMode == null ? 1 : S.annotMode }).promise;
     } else {
       ctx.save(); ctx.scale(scale, scale); drawDemoPage(ctx); ctx.restore();
     }
@@ -3419,6 +3826,14 @@
   }
 
   /* ========== FIX 1: tight bbox (not rotated AABB) ========== */
+  // the app rotates shapes clockwise about the centre of bboxLocal; PDF y is up, so the PDF angle is -rotation
+  function rotCenter(a){ const b = bboxLocal(a); return { x: b.x + b.w/2, y: b.y + b.h/2 }; }
+  function rotatedRectPdf(a, rb, pageH){   // /Rect must be the bbox of the ROTATED drawing, or viewers shrink it to fit
+    const th = a.rotation * Math.PI / 180, c = Math.cos(th), s = Math.sin(th), o = rotCenter(a), xs = [], ys = [];
+    [[rb.x, rb.y], [rb.x + rb.w, rb.y], [rb.x, rb.y + rb.h], [rb.x + rb.w, rb.y + rb.h]].forEach(([x, y]) => {
+      const dx = x - o.x, dy = y - o.y; xs.push(o.x + dx*c - dy*s); ys.push(o.y + dx*s + dy*c); });
+    return [Math.min(...xs), pageH - Math.max(...ys), Math.max(...xs), pageH - Math.min(...ys)];
+  }
   function getAnnotTightBBox(a){
     switch(a.type){
       case 'rect': case 'ellipse': case 'highlight': case 'image': {
@@ -3518,6 +3933,7 @@
     switch(a.type){
       case 'rect': case 'highlight': {
         if (a.type === 'highlight'){
+          ops.push(stroke.join(' ') + ' rg');   // fill colour: without this the highlight fills black at 35% = grey
           ops.push((a.x).toFixed(2) + ' ' + (a.y).toFixed(2) + ' ' + (a.w).toFixed(2) + ' ' + (a.h).toFixed(2) + ' re');
           ops.push('f');
         } else {
@@ -3628,9 +4044,9 @@
       Resources: resources
     };
     if (a.rotation && Math.abs(a.rotation) > 0.001){
-      const r = a.rotation * Math.PI / 180;
+      const r = -a.rotation * Math.PI / 180;      // clockwise on screen = negative in PDF's y-up space
       const cos = Math.cos(r), sin = Math.sin(r);
-      const cxL = raw.w / 2, cyL = raw.h / 2;
+      const oc = rotCenter(a), cxL = oc.x - raw.x, cyL = raw.h - (oc.y - raw.y);
       apDict.Matrix = [
         cos, sin, -sin, cos,
         cxL - cos*cxL + sin*cyL,
@@ -3643,12 +4059,27 @@
 
   /* ========== FIX 4: buildNativeAnnot uses tight bbox for /Rect ========== */
   async function buildNativeAnnot(pdfDoc, a, pageW, pageH){
+    const ref = await buildNativeAnnotRaw(pdfDoc, a, pageW, pageH);
+    const rec = { shape: traceShape(a), written: null };
+    if (ref){
+      try {
+        const { PDFName } = PDFLib, d = pdfDoc.context.lookup(ref);
+        const g = k => { try { const v = d.get(PDFName.of(k)); return v && v.decodeText ? v.decodeText() : (v ? String(v) : undefined); } catch(e){ return undefined; } };
+        const priv = pdfStrAscii(d.get(PDFName.of(PRIV_KEY)));
+        rec.written = { Subtype: String(d.get(PDFName.of('Subtype'))).replace('/', ''), Contents: g('Contents'), NM: g('NM'), T: g('T'),
+          hasAP: !!d.get(PDFName.of('AP')), privateBytes: priv.length, privateData: slimMeta(decodeMetaB64(priv)) };
+      } catch(e){ rec.written = { Subtype: '?', error: String(e) }; }
+    }
+    TRACE.saved.push(rec);
+    return ref;
+  }
+  async function buildNativeAnnotRaw(pdfDoc, a, pageW, pageH){
     const ctx = pdfDoc.context;
     const { PDFName, PDFString } = PDFLib;
     const rb = getAnnotTightBBox(a);
     if (rb.w < 1 || rb.h < 1) return null;
-    const rect = [rb.x, pageH - rb.y - rb.h, rb.x + rb.w, pageH - rb.y];
-    const metaPrefix = encodeAnnMeta(a);
+    let rect = [rb.x, pageH - rb.y - rb.h, rb.x + rb.w, pageH - rb.y];
+    if (a.rotation && Math.abs(a.rotation) > 0.001 && a.type !== 'line' && a.type !== 'measure' && a.type !== 'pen') rect = rotatedRectPdf(a, rb, pageH);
     const userText = a.text || '';
 
     if (a.type === 'line' || a.type === 'measure'){
@@ -3664,15 +4095,38 @@
         LE: [PDFName.of(mapSymbolToLE(a.startSymbol)), PDFName.of(mapSymbolToLE(a.endSymbol))],
         BS: { W: a.size || 2, S: PDFName.of('S') },
         F: 4,
-        Contents: PDFString.of((metaPrefix + userText).trim())
+        Contents: PDFString.of(userText)
       };
+      applyHkFields(dict, a, PDFString);
+      return ctx.register(ctx.obj(dict));
+    }
+
+    if (a.type === 'image'){
+      if (!a.src) return null;
+      const m = /^data:image\/(png|jpe?g);base64,(.*)$/i.exec(a.src);
+      let b64 = m && m[2], isPng = m && /png/i.test(m[1]);
+      if (!m){   // webp/gif/etc: re-encode to PNG (browser only)
+        const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = a.src; });
+        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext('2d').drawImage(im, 0, 0); b64 = c.toDataURL('image/png').split(',')[1]; isPng = true;
+      }
+      const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+      const img = isPng ? await pdfDoc.embedPng(bytes) : await pdfDoc.embedJpg(bytes);
+      const iw = Math.abs(a.w), ih = Math.abs(a.h), phi = -(a.rotation || 0) * Math.PI / 180;
+      const ap = ctx.stream(`q ${iw} 0 0 ${ih} 0 0 cm /Im0 Do Q`, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, iw, ih],
+        Matrix: [Math.cos(phi), Math.sin(phi), -Math.sin(phi), Math.cos(phi), 0, 0],
+        Resources: { XObject: { Im0: img.ref } } });
+      const dict = { Type: 'Annot', Subtype: 'Stamp', Rect: rect, F: 4, Name: PDFName.of('Image'),
+        Contents: PDFString.of(userText), AP: { N: ctx.register(ap) } };
+      applyHkFields(dict, a, PDFString);
       return ctx.register(ctx.obj(dict));
     }
 
     let subtype, extra = {};
     switch(a.type){
       case 'rect': subtype = 'Square'; break;
-      case 'highlight': subtype = 'Highlight'; break;
+      case 'highlight': subtype = 'Highlight';
+        extra.QuadPoints = [rect[0], rect[3], rect[2], rect[3], rect[0], rect[1], rect[2], rect[1]]; break;
       case 'ellipse': subtype = 'Circle'; break;
       case 'callout': {
         subtype = 'FreeText';
@@ -3724,8 +4178,9 @@
       C: stroke,
       Border: [0, 0, a.size || 2],
       F: 4,
-      Contents: PDFString.of((metaPrefix + userText).trim())
+      Contents: PDFString.of(userText)
     };
+    applyHkFields(dict, a, PDFString);
     if (apRef) dict.AP = { N: apRef };
     if (fill && (subtype === 'Square' || subtype === 'Circle' || subtype === 'FreeText')){
       dict.IC = fill;
@@ -3757,6 +4212,7 @@
           perPageShapes: S.pageOrder.map((e, i) => ({ page: i+1, count: (S.annotations[e.id]||[]).length }))
         }, null, 2));
 
+      TRACE.saved = [];
       const pdfDoc = await PDFDocument.create();
       let totalAnnots = 0, totalImages = 0;
 
@@ -3772,7 +4228,6 @@
           const anns = S.annotations[entry.id] || [];
           const refs = [];
           for (const a of anns){
-            if (a.type === 'image') continue;
             const ref = await buildNativeAnnot(pdfDoc, a, size.w, size.h);
             if (ref) refs.push(ref);
           }
@@ -3783,6 +4238,7 @@
         }
       }
 
+      traceSaveStage();
       pdfDoc.setTitle('Hackodobe Document');
       pdfDoc.setAuthor('Hackodobe');
       pdfDoc.setSubject(flatten ? 'Hackodobe flattened' : 'Hackodobe native annotations');
@@ -3831,6 +4287,7 @@
           perPageShapes: S.pageOrder.map((e, i) => ({ page: i+1, count: (S.annotations[e.id]||[]).length }))
         }, null, 2));
 
+      TRACE.saved = [];
       const editableDoc = await PDFDocument.create();
       let editableAnnots = 0;
       for (let i = 0; i < S.pageOrder.length; i++){
@@ -3843,7 +4300,6 @@
         const anns = S.annotations[entry.id] || [];
         const refs = [];
         for (const a of anns){
-          if (a.type === 'image') continue;
           const ref = await buildNativeAnnot(editableDoc, a, size.w, size.h);
           if (ref) refs.push(ref);
         }
@@ -3852,6 +4308,7 @@
           editableAnnots += refs.length;
         }
       }
+      traceSaveStage();
       editableDoc.setTitle('Hackodobe Editable Layer');
       editableDoc.setAuthor('Hackodobe');
       editableDoc.setSubject('HACKODOBE_EDITABLE_LAYER');
@@ -3935,13 +4392,13 @@
     if (!window.jspdf || !window.jspdf.jsPDF) return toast('PDF library not available');
     if (!S.pageOrder.length) return toast('Nothing to save');
 
-    const modeName = flatten ? 'legacy flattened' : 'legacy metadata';
-    INSPECT.start('save', 'Save Inspector', 'Legacy PDF · ' + modeName);
+    const modeName = flatten ? 'protected copy (flattened)' : 'protected copy';
+    INSPECT.start('save', 'Save Inspector', 'Protected export · ' + modeName);
 
     try {
       const { jsPDF } = window.jspdf;
 
-      INSPECT.stage('ok', 'Starting legacy build', S.pageOrder.length + ' page(s)',
+      INSPECT.stage('ok', 'Starting protected export', S.pageOrder.length + ' page(s)',
         `Legacy mode stores annotations as a base64 JSON blob inside the PDF metadata (Subject field). The rendered pages themselves are flattened images.`,
         JSON.stringify({ mode: modeName, flatten, totalShapes: totalShapeCount() }, null, 2));
 
@@ -4002,7 +4459,7 @@
         }
       }
 
-      const fname = (p.enabled && p.userPassword ? 'hackodobe-protected' : 'hackodobe-legacy') +
+      const fname = (p.enabled && p.userPassword ? 'hackodobe-protected' : 'hackodobe-flat-copy') +
         (flatten ? '-flat.pdf' : '.pdf');
       pdf.save(fname);
       toast('Saved ' + S.pageOrder.length + ' page(s) to ' + fname, 2600);
@@ -4104,7 +4561,9 @@
       case 'save-native': saveNativePDF({ flatten: false }); break;
       case 'save-native-flat': saveNativePDF({ flatten: true }); break;
       case 'save-hybrid': saveHybridPDF(); break;
-      case 'save-legacy': savePDF({ flatten: false }); break;
+      case 'export-protected':
+        if (!S.protection.enabled){ setMode('protect'); toast('Turn on password protection, set a password, then export again', 4200); break; }
+        savePDF({ flatten: true }); break;
       case 'download-png': downloadPNG(); break;
       case 'print': printPage(); break;
       case 'settings': openModal('settingsModal'); break;
@@ -4346,7 +4805,7 @@
           <li><b>Hybrid PDF</b> — flattened for sharing, but embeds an editable layer as an attachment. Reopen in Hackodobe to keep editing.</li>
           <li><b>Native PDF</b> — real /Annots that Acrobat can also edit.</li>
           <li><b>Flattened only</b> — shapes baked into pixels, not editable anywhere.</li>
-          <li><b>Legacy metadata</b> — older format with metadata-embedded shapes and password protection support.</li>
+          
         </ul>
         <p style="margin-top:10px"><b>Inspector:</b> enable it in Settings to see every stage of save/load.</p>`;
     } else {
@@ -4355,8 +4814,8 @@
       $('#infoBody').innerHTML = `
         <div style="display:grid;grid-template-columns:1fr auto;gap:8px 24px;font-family:ui-monospace,Menlo,monospace;font-size:12px">
           <div>Open PDF</div><div style="color:#8a93a6">Ctrl + O</div>
-          <div>Save native PDF</div><div style="color:#8a93a6">Ctrl + S</div>
-          <div>Save hybrid PDF</div><div style="color:#8a93a6">Ctrl + Shift + S</div>
+          <div>Save PDF</div><div style="color:#8a93a6">Ctrl + S</div>
+          <div>Export hybrid PDF</div><div style="color:#8a93a6">Ctrl + Shift + S</div>
           <div>Print</div><div style="color:#8a93a6">Ctrl + P</div>
           <div>Undo / Redo</div><div style="color:#8a93a6">Ctrl + Z / Ctrl + Shift + Z</div>
           <div>Delete selected</div><div style="color:#8a93a6">Del / Backspace</div>
@@ -4376,6 +4835,268 @@
     saveSettings(); applySettings();
     toast('Settings reset to defaults');
   });
+
+
+  /* ===== Settings window: categories, search, themes ===== */
+  const THEME_DATA = `Classic Dark|Neutral|d|0f1115|5b8cff
+Classic Light|Neutral|l|f3f5f9|3b6bff
+Soft Grey|Neutral|l|eceef2|5a6b8c
+Graphite|Neutral|d|16181c|7a8aa8
+Slate|Neutral|d|12171f|6f8fb8
+Charcoal|Neutral|d|1b1b1d|c8a46a
+Midnight|Neutral|d|0a0c14|6d7cff
+Monochrome|Neutral|d|101010|bdbdbd
+Paper|Neutral|l|faf8f3|4a5a78
+Warm Paper|Neutral|l|f7f1e4|b3562d
+Office Blue|Neutral|l|f2f6fc|1f5fbf
+Corporate Navy|Neutral|d|0c1626|3aa0ff
+Steel|Neutral|d|151a20|8aa4b8
+Platinum|Neutral|l|eef0f2|6b7280
+Minimal|Neutral|l|ffffff|111827
+Ocean Blue|Blue|d|0b1a2b|2b9eff
+Deep Ocean|Blue|d|06121f|1e7fd6
+Arctic|Blue|l|eef7fb|1e90c8
+Ice|Blue|l|f1f8ff|3aa0e0
+Sky|Blue|l|eaf4ff|0d8bf0
+Azure|Blue|d|0d1b33|3f8cff
+Cobalt|Blue|d|0a1230|3d5afe
+Sapphire|Blue|d|0b1030|5568ff
+Denim|Blue|d|141c2b|5f8fd0
+Pacific|Blue|d|08202a|19b5c9
+Lagoon|Blue|d|07252b|20c9b0
+Glacier|Blue|l|e9f5f7|1593a8
+Electric Blue|Blue|d|050b1c|00b3ff
+Midnight Blue|Blue|d|060a1a|4a6cf0
+Lavender|Purple|l|f3effa|7c5cd6
+Soft Lilac|Purple|l|f6f0fb|a05cc8
+Violet|Purple|d|150f26|9b6bff
+Royal Purple|Purple|d|190e2b|8a4dff
+Amethyst|Purple|d|1b1030|b266ff
+Orchid|Purple|l|fbf0f8|c04aa8
+Plum|Purple|d|1c0f1e|c45bb0
+Grape|Purple|d|160b24|a44dd6
+Magenta|Purple|d|200a1c|ff3fb2
+Rose|Purple|l|fdf0f3|e0456f
+Blush|Purple|l|fdf2f2|e07a8a
+Raspberry|Purple|d|1e0b14|ee3a6e
+Neon Violet|Purple|d|0d0618|c13dff
+Cosmic|Purple|d|0b0a1f|8a7bff
+Forest|Green|d|0e1a12|3fbf6a
+Deep Forest|Green|d|08140c|2da45a
+Sage|Green|l|f0f4ee|5f8a5a
+Mint|Green|l|eefaf3|1fae72
+Seafoam|Green|l|ecf8f5|2aa89a
+Emerald|Green|d|07180f|19c37d
+Jade|Green|d|0a1c18|14b88c
+Moss|Green|d|141a0e|8aa63a
+Olive|Green|d|16160c|a3a32a
+Fern|Green|d|0f1a0f|58b34a
+Pine|Green|d|0a1612|3a9d7a
+Eucalyptus|Green|l|eef4f1|3f8f78
+Celadon|Green|l|f1f6ee|7aa47a
+Tropical|Green|d|06191a|1fd1a3
+Sand|Warm|l|f8f2e6|c08a3a
+Desert|Warm|l|f6ede0|cf7a3a
+Terracotta|Warm|d|1f1310|e0693f
+Clay|Warm|d|1c1411|c9805a
+Copper|Warm|d|1d130c|d98a45
+Bronze|Warm|d|1a150e|c9a24a
+Amber|Warm|d|1c1508|ffb020
+Honey|Warm|l|fbf3dc|d99a1a
+Sunset|Warm|d|1e0f14|ff6b4a
+Sunrise|Warm|l|fff4ea|ff7a3d
+Coral|Warm|l|fff1ee|ff6b5c
+Peach|Warm|l|fff3ec|f0875a
+Autumn|Warm|d|1c1209|e0802a
+Coffee|Warm|d|1a120d|b9845a
+Mocha|Warm|d|1a1311|a9785c
+Cocoa|Warm|d|170e0c|9c5b45
+Burgundy|Warm|d|1c0b10|c43c5a
+Wine|Warm|d|1a0a12|b0305a
+Crimson|Warm|d|1a0a0c|e0243a
+High Contrast Light|Contrast|l|ffffff|0033cc
+High Contrast Dark|Contrast|d|000000|ffd400
+Neon|Colour|d|060612|39ff14
+Cyberpunk|Colour|d|0d0221|ff2a6d
+Synthwave|Colour|d|1a1033|ff71ce
+Arcade|Colour|d|0a0a1a|ffe600
+Pastel|Colour|l|f8f4ff|9b8cff
+Candy|Colour|l|fff0f8|ff5fa8
+Rainbow|Colour|d|12121a|ff5d5d
+Matrix|Retro|d|020a04|00ff41
+Terminal|Retro|d|0c0c0c|33ff33
+Retro Green|Retro|d|0a140a|6fdc6f
+Retro Amber|Retro|d|140e00|ffb000
+Solarized Light|Retro|l|fdf6e3|268bd2
+Solarized Dark|Retro|d|002b36|268bd2
+Nord|Retro|d|2e3440|88c0d0
+Gruvbox|Retro|d|282828|d79921
+Tokyo Night|Retro|d|1a1b26|7aa2f7
+Monokai|Retro|d|272822|a6e22e`;
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.replace('#', '').substr(i - 1, 2), 16));
+  const rgbHex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mixHex = (a, b, t) => { const x = hexRgb(a), y = hexRgb(b); return rgbHex(x.map((v, i) => v + (y[i] - v) * t)); };
+  const lum = h => { const c = hexRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  function hexHsl(h){ const [r, g, b] = hexRgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let hh = 0, sat = 0;
+    if (mx !== mn){ const d = mx - mn; sat = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; } return [hh, sat * 100, l * 100]; }
+  function hslHex(h, sat, l){ h = ((h % 360) + 360) % 360; sat /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = sat * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return rgbHex([f(0), f(8), f(4)].map(v => v * 255)); }
+  function ensureContrast(fg, bg, min){ let [h, sat, l] = hexHsl(fg), out = fg, n = 0; const dark = lum(bg) < .4; while (contrast(out, bg) < min && n++ < 50){ l = Math.max(0, Math.min(100, l + (dark ? 2 : -2))); out = hslHex(h, sat, l); } return out; }
+  const THEMES = THEME_DATA.trim().split('\n').map(line => { const [name, fam, m, bg, ac] = line.split('|'); return { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, family: fam, dark: m === 'd', bg: '#' + bg, accent: '#' + ac }; });
+  function variantOf(t, wantDark){   // the theme itself, or a carefully adjusted counterpart (not an inversion)
+    if (t.dark === wantDark) return t;
+    const [h, sat] = hexHsl(t.bg), [ah, as, al] = hexHsl(t.accent);
+    return Object.assign({}, t, { dark: wantDark, surface: undefined, text: undefined, bg: wantDark ? hslHex(h, Math.min(sat, 45), 8) : hslHex(h, Math.min(sat, 40), 96), accent: hslHex(ah, as, wantDark ? Math.max(al, 58) : Math.min(al, 45)) });
+  }
+  function tokensOf(t){
+    const bg = t.bg, surface = t.surface || mixHex(bg, '#ffffff', t.dark ? .05 : .55), text = t.text || mixHex(bg, t.dark ? '#ffffff' : '#000000', t.dark ? .9 : .88);
+    const accent = ensureContrast(t.accent, bg, 3), [ah, as, al] = hexHsl(accent);
+    return { '--bg': bg, '--panel': surface, '--panel-2': mixHex(surface, text, .04), '--panel-3': mixHex(surface, text, .09), '--panel-4': mixHex(surface, text, .14),
+      '--border': mixHex(surface, text, .13), '--border-2': mixHex(surface, text, .2), '--text': text, '--muted': ensureContrast(mixHex(text, surface, .4), surface, 4.5),
+      '--accent': accent, '--accent-2': hslHex(ah + 38, as, al), '--on-accent': contrast(accent, '#ffffff') >= contrast(accent, '#000000') ? '#ffffff' : '#000000', '--shadow': '0 10px 30px rgba(0,0,0,' + (t.dark ? .45 : .16) + ')' };
+  }
+  const allThemes = () => THEMES.concat(settings.customThemes || []);
+  function activeTheme(){
+    const base = allThemes().find(t => t.id === settings.themeId) || THEMES[0];
+    const sysDark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+    const wantDark = settings.mode === 'light' ? false : settings.mode === 'dark' ? true : settings.mode === 'system' ? sysDark : base.dark;
+    const t = variantOf(base, wantDark);
+    return settings.accent ? Object.assign({}, t, { accent: settings.accent }) : t;
+  }
+  function applyTheme(draft){
+    const t = draft || activeTheme(), tok = tokensOf(t), root = document.documentElement;
+    Object.keys(tok).forEach(k => root.style.setProperty(k, tok[k]));
+    root.style.colorScheme = t.dark ? 'dark' : 'light';
+  }
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (settings.mode === 'system') applyTheme(); });
+  applyTheme();
+
+  const win = $('#settingsModal'), sInput = $('#settings-query'), sClear = $('#settings-clear'), sList = $('#settings-results'), sStatus = $('#settings-status');
+  const sContent = win.querySelector('.settings-content'), sTabs = [...win.querySelectorAll('[data-category]')], sPanels = [...win.querySelectorAll('[data-panel]')];
+  let sCat = 'general', sResults = [], sActive = 0, sSearching = false, sSaved = 0, sFlash, sOpener = null;
+  const fold = x => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const txt = (el, sel) => (el.querySelector(sel) ? el.querySelector(sel).textContent.trim() : '');
+  const THEME_ROW = $('#theme-row');
+
+  /* --- theme gallery --- */
+  const FILTERS = [['all', 'All'], ['light', 'Light'], ['dark', 'Dark'], ['Neutral', 'Neutral'], ['Blue', 'Blue'], ['Purple', 'Purple & pink'], ['Green', 'Green'], ['Warm', 'Warm'], ['Contrast', 'High contrast'], ['Retro', 'Retro & terminal'], ['Colour', 'Colourful'], ['custom', 'Custom']];
+  let tFilter = 'all';
+  function renderGallery(){
+    const q = fold($('#theme-q').value.trim()), list = allThemes().filter(t => {
+      const f = tFilter === 'all' || (tFilter === 'light' && !t.dark) || (tFilter === 'dark' && t.dark) || (tFilter === 'custom' && t.custom) || t.family === tFilter;
+      return f && (!q || fold(t.name).includes(q));
+    });
+    $('#theme-filters').innerHTML = FILTERS.map(([k, l]) => `<button type="button" class="tchip" data-f="${k}" aria-pressed="${tFilter === k}">${l}</button>`).join('');
+    $('#theme-count').textContent = `${list.length} of ${allThemes().length} themes.`;
+    $('#theme-grid').innerHTML = list.map(t => { const k = tokensOf(t), sel = t.id === settings.themeId;
+      return `<button type="button" class="tcard" data-id="${t.id}" aria-pressed="${sel}" aria-label="${escapeHtml(t.name)}, ${t.dark ? 'dark' : 'light'}${sel ? ', selected' : ''}"><span class="tprev" style="background:${k['--bg']}"><span class="tp-rail" style="background:${k['--panel']}"></span><span class="tp-main"><b style="background:${k['--text']}"></b><b style="background:${k['--text']};width:60%"></b><em style="background:${k['--accent']}"></em></span></span><span class="tname">${escapeHtml(t.name)}</span><span class="tmeta">${t.dark ? 'Dark' : 'Light'} · ${t.custom ? 'Custom' : t.family}</span>${sel ? '<span class="tcheck" aria-hidden="true">✓</span>' : ''}</button>`; }).join('') || '<p class="setting-help">No themes match.</p>';
+  }
+  $('#theme-q').addEventListener('input', renderGallery);
+  $('#theme-filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b){ tFilter = b.dataset.f; renderGallery(); } });
+  $('#theme-grid').addEventListener('click', e => { const c = e.target.closest('.tcard'); if (!c) return; settings.themeId = c.dataset.id; saveSettings(); applyTheme(); renderGallery(); });
+
+  /* --- accent --- */
+  const ACCENTS = [['Blue', '#3b82f6'], ['Indigo', '#6366f1'], ['Violet', '#8b5cf6'], ['Purple', '#a855f7'], ['Magenta', '#d946ef'], ['Pink', '#ec4899'], ['Rose', '#f43f5e'], ['Red', '#ef4444'], ['Coral', '#ff6b5c'], ['Orange', '#f97316'], ['Amber', '#f59e0b'], ['Gold', '#d4a017'], ['Yellow', '#eab308'], ['Lime', '#84cc16'], ['Green', '#22c55e'], ['Emerald', '#10b981'], ['Teal', '#14b8a6'], ['Cyan', '#06b6d4'], ['Sky', '#0ea5e9'], ['Navy', '#1e3a8a'], ['Slate', '#64748b'], ['Graphite', '#4b5563'], ['Brown', '#92400e'], ['Copper', '#b87333']];
+  function renderAccents(){
+    $('#accent-swatches').innerHTML = ACCENTS.map(([n, c]) => `<button type="button" class="swatch" data-c="${c}" style="background:${c}" title="${n}" aria-label="${n} accent" aria-pressed="${settings.accent === c}"></button>`).join('');
+    $('#accent-custom').value = settings.accent || tokensOf(activeTheme())['--accent'];
+  }
+  const setAccent = c => { settings.accent = c; saveSettings(); applyTheme(); renderAccents(); };
+  $('#accent-swatches').addEventListener('click', e => { const b = e.target.closest('.swatch'); if (b) setAccent(b.dataset.c); });
+  $('#accent-custom').addEventListener('input', e => setAccent(e.target.value));
+  $('#accent-reset').addEventListener('click', () => setAccent(null));
+  $('#set-mode').addEventListener('change', e => { settings.mode = e.target.value; saveSettings(); applyTheme(); });
+  $('#set-author').addEventListener('input', e => { settings.author = e.target.value.trim() || 'User'; saveSettings(); });
+
+  /* --- custom theme builder (live preview, nothing saved until asked) --- */
+  const cb = { name: $('#cb-name'), mode: $('#cb-mode'), bg: $('#cb-bg'), surface: $('#cb-surface'), text: $('#cb-text'), accent: $('#cb-accent') };
+  const draft = () => ({ id: 'draft', name: cb.name.value, dark: cb.mode.value === 'd', bg: cb.bg.value, surface: cb.surface.value, text: cb.text.value, accent: cb.accent.value, family: 'Custom', custom: true });
+  function builderCheck(){
+    const d = draft(), tx = contrast(d.text, d.surface), tb = contrast(d.text, d.bg), warn = $('#cb-warn');
+    const bad = Math.min(tx, tb) < 4.5;
+    warn.textContent = bad ? `Low contrast: text is ${Math.min(tx, tb).toFixed(1)}:1 against its background (aim for 4.5:1 or more). Try a lighter or darker text colour.` : `Text contrast ${Math.min(tx, tb).toFixed(1)}:1 – readable.`;
+    warn.classList.toggle('bad', bad);
+  }
+  function builderFill(t){ const k = tokensOf(t); cb.name.value = t.custom ? t.name : t.name + ' copy'; cb.mode.value = t.dark ? 'd' : 'l'; cb.bg.value = k['--bg']; cb.surface.value = k['--panel']; cb.text.value = k['--text']; cb.accent.value = k['--accent']; builderCheck(); }
+  Object.values(cb).forEach(el => el.addEventListener('input', () => { builderCheck(); applyTheme(draft()); }));
+  $('#cb-from').addEventListener('click', () => builderFill(activeTheme()));
+  $('#cb-revert').addEventListener('click', () => { applyTheme(); builderFill(activeTheme()); });
+  const saveCustom = (id) => { const d = draft(); d.id = id || 'c-' + Date.now().toString(36); d.name = d.name.trim() || 'My theme'; settings.customThemes = (settings.customThemes || []).filter(t => t.id !== d.id).concat([d]); settings.themeId = d.id; saveSettings(); applyTheme(); renderGallery(); toast('Theme saved'); };
+  $('#cb-save').addEventListener('click', () => saveCustom(null));
+  $('#cb-update').addEventListener('click', () => { const cur = (settings.customThemes || []).find(t => t.id === settings.themeId); if (!cur) return toast('Select one of your custom themes first'); saveCustom(cur.id); });
+  $('#cb-delete').addEventListener('click', () => { const cur = (settings.customThemes || []).find(t => t.id === settings.themeId); if (!cur) return toast('Select one of your custom themes first');
+    if (!confirm('Delete the theme "' + cur.name + '"?')) return; settings.customThemes = settings.customThemes.filter(t => t.id !== cur.id); settings.themeId = 'classic-dark'; saveSettings(); applyTheme(); renderGallery(); builderFill(activeTheme()); });
+
+  /* --- switches: keyboard + aria --- */
+  win.querySelectorAll('.switch').forEach(sw => {
+    const sync = () => sw.setAttribute('aria-checked', sw.classList.contains('on'));
+    new MutationObserver(sync).observe(sw, { attributes: true, attributeFilter: ['class'] }); sync();
+    sw.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); sw.click(); } });
+  });
+
+  /* --- navigation + search --- */
+  function showCategory(id){ sCat = id; sTabs.forEach(t => t.dataset.category === id ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); sPanels.forEach(p => { p.hidden = p.dataset.panel !== id; }); sContent.scrollTop = 0; }
+  const buildIndex = () => {
+    const items = sPanels.flatMap(panel => { const cat = panel.dataset.panel, catLabel = sTabs.find(t => t.dataset.category === cat).textContent.trim();
+      return [...panel.querySelectorAll('[data-setting]')].map(row => ({ row, cat, catLabel, label: txt(row, '.setting-label'), help: txt(row, '.setting-help'), keywords: row.dataset.keywords || '', options: [...row.querySelectorAll(':scope > select option')].map(o => o.textContent).join(' ') })); });
+    return items.concat(allThemes().map(t => ({ row: THEME_ROW, cat: 'appearance', catLabel: 'Appearance', label: t.name, help: 'Theme · ' + (t.dark ? 'dark' : 'light'), keywords: 'theme', options: '', themeName: t.name })));
+  };
+  function score(item, words){
+    const fields = [[item.label, 50], [item.keywords, 30], [item.options, 20], [item.catLabel, 10], [item.help, 5]].map(([x, w]) => [fold(x), w]); let total = 0;
+    for (const w of words){ const hit = fields.find(([x]) => x.includes(w)); if (!hit) return 0; total += hit[1]; }
+    const label = fields[0][0], phrase = words.join(' '); return total + (label === phrase ? 100 : label.startsWith(phrase) ? 50 : 0) - (item.themeName ? 15 : 0);
+  }
+  function marked(label, word){ const span = document.createElement('span'), at = label.toLowerCase().indexOf(word); if (at < 0){ span.textContent = label; return span; }
+    const m = document.createElement('mark'); m.textContent = label.slice(at, at + word.length); span.append(label.slice(0, at), m, label.slice(at + word.length)); return span; }
+  function sSearch(){
+    const words = fold(sInput.value).split(/\s+/).filter(Boolean); sClear.hidden = !sInput.value;
+    if (!words.length) return endSearch();
+    if (!sSearching){ sSaved = sContent.scrollTop; sSearching = true; }
+    const hits = buildIndex().map(i => Object.assign({}, i, { score: score(i, words) })).filter(i => i.score > 0).sort((a, b) => b.score - a.score);
+    const groups = new Map(); hits.forEach(h => groups.set(h.cat, (groups.get(h.cat) || []).concat([h]))); groups.forEach((v, k) => groups.set(k, v.slice(0, 12))); sResults = [...groups.values()].flat();
+    sList.replaceChildren(...[...groups.values()].map(items => { const g = document.createElement('div'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', items[0].catLabel);
+      const hd = document.createElement('div'); hd.className = 'result-group'; hd.setAttribute('aria-hidden', 'true'); hd.textContent = items[0].catLabel;
+      g.append(hd, ...items.map(item => { const i = sResults.indexOf(item), o = document.createElement('div'); o.className = 'result'; o.id = 'settings-result-' + i; o.dataset.index = i; o.setAttribute('role', 'option');
+        const sm = document.createElement('small'); sm.textContent = item.help; o.append(marked(item.label, words[0]), sm); return o; })); return g; }));
+    sPanels.forEach(p => { p.hidden = true; }); sTabs.forEach(t => { t.dataset.count = (groups.get(t.dataset.category) || []).length; t.removeAttribute('aria-current'); });
+    sList.hidden = !sResults.length; sInput.setAttribute('aria-expanded', String(sResults.length > 0));
+    sStatus.textContent = sResults.length ? `${sResults.length} matching setting${sResults.length === 1 ? '' : 's'}` : `No settings match "${sInput.value.trim()}". Try another word.`;
+    sContent.scrollTop = 0; sSelect(0);
+  }
+  function sSelect(i){ if (!sResults.length) return sInput.removeAttribute('aria-activedescendant'); sActive = (i + sResults.length) % sResults.length;
+    sList.querySelectorAll('[role="option"]').forEach(o => o.setAttribute('aria-selected', String(Number(o.dataset.index) === sActive))); sInput.setAttribute('aria-activedescendant', 'settings-result-' + sActive);
+    const el = $('#settings-result-' + sActive); if (el) el.scrollIntoView({ block: 'nearest' }); }
+  function endSearch(restore = true){
+    sInput.value = ''; sClear.hidden = true; sList.hidden = true; sList.replaceChildren(); sStatus.textContent = ''; sResults = []; sInput.setAttribute('aria-expanded', 'false'); sInput.removeAttribute('aria-activedescendant'); sTabs.forEach(t => delete t.dataset.count);
+    if (!sSearching) return; sSearching = false; showCategory(sCat); if (restore) sContent.scrollTop = sSaved;
+  }
+  function jumpTo(item){
+    if (!item) return; endSearch(false); showCategory(item.cat);
+    if (item.themeName){ $('#theme-q').value = item.themeName; tFilter = 'all'; renderGallery(); }   // opens the gallery filtered to the theme; does not apply it
+    win.querySelectorAll('.is-found').forEach(r => r.classList.remove('is-found')); clearTimeout(sFlash); item.row.classList.add('is-found'); sFlash = setTimeout(() => item.row.classList.remove('is-found'), 2000);
+    let target = item.themeName ? $('#theme-grid .tcard') : item.row.querySelector('input, select, textarea, button, [role="switch"]');
+    if (!target || target.disabled){ target = item.row; target.tabIndex = -1; } target.focus({ preventScroll: true }); item.row.scrollIntoView({ block: 'center' });
+  }
+  sTabs.forEach(t => t.addEventListener('click', () => { endSearch(false); showCategory(t.dataset.category); }));
+  sInput.addEventListener('input', sSearch); sClear.addEventListener('click', () => { endSearch(); sInput.focus(); });
+  sInput.addEventListener('keydown', e => { if (e.isComposing) return;
+    if (e.key === 'ArrowDown' && sResults.length){ e.preventDefault(); sSelect(sActive + 1); } else if (e.key === 'ArrowUp' && sResults.length){ e.preventDefault(); sSelect(sActive - 1); }
+    else if (e.key === 'Enter'){ e.preventDefault(); jumpTo(sResults[sActive]); } else if (e.key === 'Escape' && sInput.value){ e.preventDefault(); e.stopPropagation(); endSearch(); } });
+  sList.addEventListener('pointermove', e => { const o = e.target.closest('[role="option"]'); if (o && Number(o.dataset.index) !== sActive) sSelect(Number(o.dataset.index)); });
+  sList.addEventListener('mousedown', e => e.preventDefault());
+  sList.addEventListener('click', e => { const o = e.target.closest('[role="option"]'); if (o) jumpTo(sResults[Number(o.dataset.index)]); });
+  win.addEventListener('keydown', e => { if (e.key === '/' && !e.target.matches('input, textarea, select, [contenteditable]')){ e.preventDefault(); sInput.focus(); } });
+  win.addEventListener('mousedown', e => { if (e.target === win) closeModal('settingsModal'); });
+
+  /* --- open / close --- */
+  function syncSettingsUI(){ $('#set-author').value = settings.author === 'User' ? '' : (settings.author || ''); $('#set-mode').value = settings.mode || 'theme'; renderGallery(); renderAccents(); builderFill(activeTheme()); }
+  new MutationObserver(() => {
+    if (win.classList.contains('show')){ sOpener = document.activeElement; syncSettingsUI(); if (matchMedia('(pointer: coarse)').matches) (sTabs.find(t => t.dataset.category === sCat) || sTabs[0]).focus(); else sInput.focus(); }
+    else { endSearch(); applyTheme(); if (sOpener && sOpener.focus) sOpener.focus(); }
+  }).observe(win, { attributes: true, attributeFilter: ['class'] });
+  $('#rail-settings').addEventListener('click', () => openModal('settingsModal'));
+  $('#resetSettings').addEventListener('click', () => { applyTheme(); syncSettingsUI(); });
+  syncSettingsUI();
 
   let railLeaveTimer = null;
   leftRail.addEventListener('mouseenter', () => clearTimeout(railLeaveTimer));
