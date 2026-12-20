@@ -159,6 +159,32 @@
     box-shadow:-10px 0 28px rgba(0,0,0,.38)}
   .right-panel.hidden{display:none}
 
+  .comment-list{display:flex;flex-direction:column;gap:6px}
+  .cl-empty{font-size:12px;color:var(--muted);padding:6px 2px;line-height:1.45}
+  .cl-page{font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:8px 2px 0}
+  .cl-item{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);cursor:pointer;font:inherit}
+  .cl-item:hover,.cl-item:focus-visible{background:var(--panel-3);border-color:var(--border-2);outline:0}
+  .cl-item.selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .cl-top{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+  .cl-type{color:var(--accent);font-weight:600;text-transform:capitalize}
+  .cl-author{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cl-text{font-size:12.5px;line-height:1.35;word-break:break-word}
+  .cl-text.none{color:var(--muted);font-style:italic}
+  .cl-when{font-size:10.5px;color:var(--muted)}
+  .build-text{font-size:11px;color:var(--muted);margin-right:12px;white-space:nowrap}
+  .build-new{margin-right:.5em;padding:.05em .55em;border:0;border-radius:999px;font:inherit;font-size:.9em;font-weight:600;line-height:1.5;cursor:pointer;background:var(--accent);color:var(--on-accent,#fff)}
+  .build-new:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  @media (prefers-reduced-motion:no-preference){.build-new{animation:build-new-pulse 2.4s ease-out 2}@keyframes build-new-pulse{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}to{box-shadow:0 0 0 .6em color-mix(in srgb,var(--accent) 0%,transparent)}}}
+  .h-single{margin-left:0}
+  .h-single .h-icon{border-radius:7px}
+  .h-single .h-icon[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+  .comments-panel .panel-head{display:flex;justify-content:space-between}
+  .comments-panel .props{padding:10px}
+  .topbar,.left-rail,.toolpanel,.right-panel,.statusbar,.settings-win{zoom:var(--ui-zoom,1)}
+  .cl-item{padding:calc(8px*var(--dens,1)) 10px}
+  .setting{padding:calc(11px*var(--dens,1)) 12px}
+  .settings-nav button{padding:calc(9px*var(--dens,1)) 12px}
+  .tcard{padding:calc(6px*var(--dens,1))}
   .rail-bottom{padding:8px;border-top:1px solid var(--border);flex-shrink:0}
   .rail-bottom .mode-btn{width:100%}
   .modal.settings-win{width:min(860px,94vw);height:min(640px,88vh);max-width:none;padding:0;display:flex;flex-direction:column;overflow:hidden}
@@ -441,6 +467,7 @@
           <button data-action="open">Open PDF… <span>Ctrl+O</span></button>
           <hr>
           <button data-action="save-native">Save PDF <span>Ctrl+S</span></button>
+          <button data-action="save-as">Save PDF as…</button>
           <hr>
           <button data-action="save-native-flat">Export flattened copy</button>
           <button data-action="export-protected">Export password-protected copy…</button>
@@ -492,6 +519,9 @@
       </div>
     </nav>
     <div class="spacer"></div>
+    <div class="h-group h-single" role="group" aria-label="Comments">
+      <button class="h-icon" id="btn-comments" title="Comments list" aria-label="Show comments list" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/></svg></button>
+    </div>
     <div class="h-group" role="group" aria-label="History">
       <button class="h-icon" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
       <button class="h-icon" id="btn-redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button>
@@ -540,6 +570,10 @@
         <div class="panel-head"><span id="propsTitle">Properties</span></div>
         <div class="props" id="propsBody"></div>
       </aside>
+      <aside class="right-panel comments-panel hidden" id="commentsPanel" aria-label="Comments">
+        <div class="panel-head"><span>Comments <span id="cl-count"></span></span></div>
+        <div class="props"><div class="comment-list" id="commentList" aria-live="polite"></div></div>
+      </aside>
     </div>
   </div>
 
@@ -549,6 +583,7 @@
     <span class="pill" id="statusTool">No tool</span>
     <span id="statusText" style="color:var(--muted)">Ready</span>
     <span class="spacer" style="flex:1"></span>
+    <span id="build" class="build-text" title="Build date and time (local)"></span>
     <div class="page-nav">
       <button id="prevPage"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       <input type="text" id="pageInput" value="1">
@@ -613,7 +648,12 @@
             <div class="cb-grid"><label>Base <select id="cb-mode" aria-label="Base mode"><option value="d">Dark</option><option value="l">Light</option></select></label>
               <label>Background <input type="color" id="cb-bg"></label><label>Surface <input type="color" id="cb-surface"></label><label>Text <input type="color" id="cb-text"></label><label>Accent <input type="color" id="cb-accent"></label></div>
             <div class="warnline" id="cb-warn" role="status"></div>
-            <div class="row-btns"><button class="btn" id="cb-from" type="button">Start from current</button><button class="btn btn-primary" id="cb-save" type="button">Save as new</button><button class="btn" id="cb-update" type="button">Update selected</button><button class="btn" id="cb-delete" type="button">Delete</button><button class="btn" id="cb-revert" type="button">Revert preview</button></div></div>
+            <div class="row-btns"><button class="btn" id="cb-from" type="button">Start from current</button><button class="btn btn-primary" id="cb-save" type="button">Save as new</button><button class="btn" id="cb-update" type="button">Update selected</button><button class="btn" id="cb-delete" type="button">Delete</button><button class="btn" id="cb-revert" type="button">Revert preview</button></div>
+            <div class="row-btns"><button class="btn" id="cb-export" type="button">Export my themes</button><button class="btn" id="cb-import" type="button">Import themes…</button><input type="file" id="cb-file" accept="application/json,.json" hidden></div></div>
+          <div class="setting" data-setting data-keywords="text size font larger smaller zoom density compact spacious spacing interface"><label class="setting-label" for="set-textsize">Interface size</label><p class="setting-help">Scales the toolbar, side panels and settings. Does not change the page.</p>
+            <select id="set-textsize"><option value="small">Small</option><option value="default">Default</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></div>
+          <div class="setting" data-setting data-keywords="density compact comfortable spacious spacing padding rows"><label class="setting-label" for="set-density">Density</label><p class="setting-help">Spacing in lists and settings.</p>
+            <select id="set-density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></div>
         </section>
         <section data-panel="saving" hidden><h3>Saving</h3>
           <div class="setting" data-setting data-keywords="annotations editable comments pdf format"><div class="check-row"><div><div class="label setting-label">Native PDF annotations</div><div class="desc setting-help">Save shapes and comments as real PDF annotations that other readers understand.</div></div><div class="switch" id="sw-native" role="switch" tabindex="0" aria-label="Native PDF annotations"></div></div></div>
@@ -625,6 +665,7 @@
         </section>
         <section data-panel="about" hidden><h3>About</h3>
           <div class="setting" data-setting data-keywords="version about libraries pdf.js pdf-lib jspdf licence"><div class="setting-label">Hackodobe PDF Editor</div><p class="setting-help">Edits PDFs in your browser; files never leave your device. Built on pdf.js 3.11, pdf-lib 1.17 and jsPDF 2.5.</p></div>
+          <div class="setting" data-setting data-keywords="build version date stamp updated"><div class="setting-label">Build</div><p class="setting-help" id="build-about"></p></div>
           <div class="setting" data-setting data-keywords="shortcuts keys keyboard help"><div class="setting-label">Keyboard shortcuts</div><p class="setting-help">Ctrl+, opens settings. Ctrl+Z / Ctrl+Shift+Z undo and redo.</p></div>
         </section>
       </div>
@@ -671,6 +712,32 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* BUILD STAMP: on EVERY code change set BUILD_STAMP to the current local time (YYYY-MM-DD HH:MM:SS, Australia/Hobart).
+   If no clock is available set BUILD_STAMP = 'unknown' and increment BUILD_VERSION; with a clock set BUILD_VERSION = null. */
+const BUILD_STAMP   = '2026-12-21 03:31:17'; // BUILD_STAMP
+const BUILD_VERSION = null;                  // BUILD_VERSION
+const BUILD_NOTE    = 'AI had no clock access — version bumped.';
+const buildLabel = () => BUILD_STAMP !== 'unknown' ? 'Build ' + BUILD_STAMP : 'Build unknown · v' + BUILD_VERSION + ' (' + BUILD_NOTE + ')';
+/* Display only. Fills `el` from the constants. withTag: show "New" the first time this browser loads this build (saved at once, so a refresh shows no tag). */
+function showBuild(el, key, withTag) {
+  if (!el) return;
+  el.textContent = buildLabel();
+  const old = el.previousElementSibling;
+  if (old && old.classList.contains('build-new')) old.remove();
+  if (withTag === false) return;
+  const id = BUILD_STAMP + '|' + (BUILD_VERSION === null ? '' : BUILD_VERSION), k = 'build-seen:' + key;
+  let seen = null;
+  try { seen = localStorage.getItem(k); } catch (e) {}
+  if (seen === id) return;
+  try { localStorage.setItem(k, id); } catch (e) {}
+  const tag = document.createElement('button');
+  tag.type = 'button'; tag.className = 'build-new'; tag.textContent = 'New';
+  tag.title = 'This build is new to this browser. Click to hide.'; tag.setAttribute('aria-label', 'New build, hide');
+  tag.addEventListener('click', () => tag.remove());
+  el.insertAdjacentElement('beforebegin', tag);
+}
+</script>
+<script>
 (function () {
   'use strict';
   const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -706,11 +773,11 @@
   scrollRoom.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden';
   viewer.appendChild(scrollRoom);
   function updateScrollRoom(){
-    const open = getComputedStyle(rightPanel).display !== 'none';
+    const rp = [rightPanel, $('#commentsPanel')].find(p => getComputedStyle(p).display !== 'none') || rightPanel, open = getComputedStyle(rp).display !== 'none';
     document.querySelector('.workspace').style.setProperty('--sbw', (viewer.offsetWidth - viewer.clientWidth) + 'px');
-    scrollRoom.style.left = open ? (pageWrap.offsetLeft + pageWrap.offsetWidth + 26 + rightPanel.offsetWidth) + 'px' : '0px';
+    scrollRoom.style.left = open ? (pageWrap.offsetLeft + pageWrap.offsetWidth + 26 + rp.offsetWidth) + 'px' : '0px';
   }
-  [viewer, pageWrap, rightPanel].forEach(el => new ResizeObserver(updateScrollRoom).observe(el));
+  [viewer, pageWrap, rightPanel, $('#commentsPanel')].forEach(el => new ResizeObserver(updateScrollRoom).observe(el));
   const pdfCtx = pdfCanvas.getContext('2d');
   const ovCtx = overlay.getContext('2d');
   const measureCtx = document.createElement('canvas').getContext('2d');
@@ -718,7 +785,7 @@
   const DEFAULT_SETTINGS = {
     showRightPanel: true, confirmDelete: true, autoFitWidth: true,
     lastMode: 'home', useNativeAnnotations: true, flattenOnSave: false,
-    showInspector: true,
+    showInspector: true, showComments: false, textSize: 'default', density: 'comfortable',
     author: 'User', themeId: 'classic-dark', mode: 'theme', accent: null, customThemes: []
   };
   const settings = Object.assign({}, DEFAULT_SETTINGS, (() => {
@@ -736,9 +803,18 @@
   }
   function setSetting(k, v){ settings[k] = v; saveSettings(); applySettings(); }
   function updateRightPanelVisibility(){
-    rightPanel.classList.toggle('hidden', !(settings.showRightPanel && S.selected));
+    // the properties panel takes the right-hand slot; the comments list fills it whenever the properties panel is not showing
+    const props = !!(settings.showRightPanel && S.selected);
+    rightPanel.classList.toggle('hidden', !props);
+    const showList = !!settings.showComments && !props, cp = $('#commentsPanel');
+    if (cp){
+      cp.classList.toggle('hidden', !showList);
+      const b = $('#btn-comments'); if (b) b.setAttribute('aria-pressed', String(!!settings.showComments));
+      if (showList && typeof renderCommentList === 'function') renderCommentList(true);
+    }
   }
 
+  let UI_ACCENT = '#5b8cff';   // follows the theme accent (selection handles)
   const S = {
     pdfDoc: null, pageOrder: [], pageNum: 1, scale: 1, tool: 'select',
     annotations: {}, selected: null, draft: null,
@@ -827,6 +903,17 @@
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
   }
+  const baseName = () => (S.fileName || 'document.pdf').replace(/\.pdf$/i, '').replace(/(-edited|-flattened|-hybrid|-protected)$/i, '').replace(/\s*\(\d+\)$/, '') || 'document';
+  async function getSaveHandle(suggested){          // asked FIRST, while the click is still fresh (browsers require it)
+    if (!window.showSaveFilePicker) return null;
+    if (S.saveHandle) return S.saveHandle;
+    try { return await window.showSaveFilePicker({ suggestedName: suggested, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); }
+    catch(e){ return e && e.name === 'AbortError' ? false : null; }   // false = cancelled; null = not possible, download instead
+  }
+  async function deliverBytes(bytes, filename, handle){
+    if (handle){ const w = await handle.createWritable(); await w.write(bytes); await w.close(); S.saveHandle = handle; return handle.name; }
+    downloadBytes(bytes, filename); return filename;
+  }
   function downloadBytes(bytes, filename){
     const blob = new Blob([bytes], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
@@ -847,7 +934,7 @@
     active: null,
     sessionDisabled: false,
     start(kind, title, sub){
-      this.active = { kind, title, sub, stages: [] };
+      this.active = { kind, title, sub: (sub ? sub + ' · ' : '') + buildLabel(), stages: [] };
     },
     stage(icon, title, meta, detail, raw){
       if (!this.active) return;
@@ -905,7 +992,7 @@
     const stages = [...document.querySelectorAll('#inspectBody .inspect-stage')];
     const was = stages.map(st => st.classList.contains('open'));
     stages.forEach(st => st.classList.add('open'));          // include collapsed stages in the copy
-    const txt = $('#inspectBody').innerText;
+    const txt = 'Hackodobe ' + buildLabel() + '\n' + $('#inspectBody').innerText;
     stages.forEach((st, i) => st.classList.toggle('open', was[i]));
     navigator.clipboard.writeText(txt).then(() => toast('Trace copied to clipboard'))
       .catch(() => toast('Copy failed'));
@@ -928,7 +1015,7 @@
       lineCap: a.lineCap,
       aspectRatio: a.aspectRatio,
       isMeasure: a.type === 'measure',
-      src: a.type === 'image' ? a.src : undefined,
+      imgInAP: a.type === 'image' ? true : undefined,
       opacity: a.opacity, color: a.type === 'image' ? a.color : undefined, size: (a.type === 'image' || a.type === 'highlight' || a.type === 'text') ? a.size : undefined,
       kind: a.kind, id: a.id, author: a.author, created: a.created,
       // exact geometry pdf.js cannot return: rotated shapes (/Rect is the rotated bbox), line direction (pdf.js normalises /L)
@@ -951,12 +1038,12 @@
   }
   /* ===== Inspector tracing: what was written on save / read on load ===== */
   const TRACE = { saved: [], loaded: [] };
-  const TRACE_FIELDS = ['type','id','kind','author','created','text','x','y','w','h','x1','y1','x2','y2','tx','ty','rotation','color','fill','fillOpacity','size','opacity','fontSize','textColor','textPosition','startSymbol','endSymbol','tailSymbol','cornerRadius','lineCap','autoSize','pointCount','srcLen'];
+  const TRACE_FIELDS = ['type','id','kind','author','created','text','x','y','w','h','x1','y1','x2','y2','tx','ty','rotation','color','fill','fillOpacity','size','opacity','fontSize','textColor','textPosition','startSymbol','endSymbol','tailSymbol','cornerRadius','lineCap','autoSize','pointCount','hasSrc'];
   function traceShape(a){
     const o = {}, r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
     TRACE_FIELDS.forEach(k => { if (a[k] !== undefined && a[k] !== null) o[k] = r2(a[k]); });
     if (a.points) o.pointCount = a.points.length;
-    if (a.src) o.srcLen = a.src.length;
+    if (a.src) o.hasSrc = 1;
     return o;
   }
   function slimMeta(m){ if (!m) return m; const c = Object.assign({}, m); if (c.src) c.src = '[' + c.src.length + ' chars]'; return c; }
@@ -1035,8 +1122,26 @@
     for (let i = 0; i < b.length; i += 8192) out += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
     return out;
   }
+  function bytesToB64(b){ let o = ''; for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(o); }
+  function extractStampImage(d){            // the picture drawn in the annotation's appearance: JPEG bytes exactly, or PNG rebuilt from its pixels
+    const { PDFName, PDFDict, decodePDFRawStream } = PDFLib;
+    const ap = d.lookup(PDFName.of('AP'), PDFDict), n = ap && ap.lookup(PDFName.of('N'));
+    const res = n && n.dict && n.dict.lookup(PDFName.of('Resources'), PDFDict), xo = res && res.lookup(PDFName.of('XObject'), PDFDict);
+    const key = xo && xo.keys()[0], img = key && xo.lookup(key);
+    if (!img || !img.dict) return null;
+    if (String(img.dict.get(PDFName.of('Filter'))) === '/DCTDecode') return 'data:image/jpeg;base64,' + bytesToB64(img.getContents());
+    const w = img.dict.lookup(PDFName.of('Width')).asNumber(), h = img.dict.lookup(PDFName.of('Height')).asNumber();
+    const ch = String(img.dict.lookup(PDFName.of('ColorSpace'))).includes('Gray') ? 1 : 3, px = decodePDFRawStream(img).decode();
+    const sm = img.dict.lookup(PDFName.of('SMask')), alpha = sm && sm.dict ? decodePDFRawStream(sm).decode() : null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const cx = c.getContext('2d'), out = cx.createImageData(w, h);
+    for (let i = 0; i < w * h; i++){ const k = i * 4;
+      if (ch === 3){ out.data[k] = px[i*3]; out.data[k+1] = px[i*3+1]; out.data[k+2] = px[i*3+2]; } else out.data[k] = out.data[k+1] = out.data[k+2] = px[i];
+      out.data[k+3] = alpha ? alpha[i] : 255; }
+    cx.putImageData(out, 0, 0); return c.toDataURL('image/png');
+  }
   async function readPrivateData(doc){
-    const map = {};
+    const map = {}; S.imgMap = {};
     try {
       const { PDFDocument, PDFName, PDFDict } = PDFLib;
       const pd = await PDFDocument.load(await doc.getData(), { ignoreEncryption: true, updateMetadata: false });
@@ -1047,7 +1152,8 @@
           try {   // one bad annotation must not hide the others
             const ref = annots.get(i), d = annots.lookupMaybe(i, PDFDict);
             const v = d && d.get(PDFName.of(PRIV_KEY));
-            if (v) map[ref.objectNumber + 'R' + (ref.generationNumber ? ref.generationNumber : '')] = pdfStrAscii(v);
+            const mk = ref.objectNumber + 'R' + (ref.generationNumber ? ref.generationNumber : '');
+            if (v){ map[mk] = pdfStrAscii(v); if (String(d.get(PDFName.of('Subtype'))) === '/Stamp'){ const im = extractStampImage(d); if (im) S.imgMap[mk] = im; } }
           } catch(e){ console.warn('private data unreadable for annotation', i, e); }
         }
       }
@@ -1088,16 +1194,36 @@
     return (contents.substring(0, i) + contents.substring(j + 1)).trim();
   }
 
-  function snapState(){ return JSON.stringify({ order: S.pageOrder, anns: S.annotations, wm: S.watermark, prot: S.protection }); }
+  const BASE_TITLE = document.title;
+  function markDirty(){ if (!S.dirty){ S.dirty = true; document.title = '• ' + BASE_TITLE; } }
+  function markClean(){ S.dirty = false; document.title = BASE_TITLE; }
+  window.addEventListener('beforeunload', e => { if (S.dirty){ e.preventDefault(); e.returnValue = ''; } });
+  const IMG_IDS = new Map(), IMG_BY_ID = new Map();   // every distinct picture is stored once per session, snapshots hold only its id
+  function packAnns(anns){
+    const out = {};
+    Object.keys(anns || {}).forEach(k => { out[k] = (anns[k] || []).map(a => {
+      if (!a.src) return a;
+      let id = IMG_IDS.get(a.src); if (!id){ id = 'img' + IMG_IDS.size; IMG_IDS.set(a.src, id); IMG_BY_ID.set(id, a.src); }
+      const c = Object.assign({}, a); delete c.src; c.srcId = id; return c; }); });
+    return out;
+  }
+  function unpackAnns(anns){
+    const out = {};
+    Object.keys(anns || {}).forEach(k => { out[k] = (anns[k] || []).map(a => {
+      if (!a.srcId) return a;
+      const c = Object.assign({}, a); c.src = IMG_BY_ID.get(a.srcId); delete c.srcId; return c; }); });
+    return out;
+  }
+  function snapState(){ return JSON.stringify({ order: S.pageOrder, anns: packAnns(S.annotations), wm: S.watermark, prot: S.protection }); }
   function pushHistory(){
     S.history.push(snapState());
     if (S.history.length > 80) S.history.shift();
     S.future.length = 0;
-    refreshHistoryUI();
+    markDirty(); refreshHistoryUI();
   }
   function applyState(json){
-    const st = JSON.parse(json);
-    S.pageOrder = st.order; S.annotations = st.anns;
+    const st = JSON.parse(json); markDirty();
+    S.pageOrder = st.order; S.annotations = unpackAnns(st.anns);
     if (st.wm) S.watermark = st.wm;
     if (st.prot) S.protection = st.prot;
     S.selected = null;
@@ -1156,6 +1282,50 @@
     if (JSON.stringify(p.prot) !== JSON.stringify(n.prot)) parts.push('Changed protection');
     return parts.length === 0 ? 'Changed document' : parts.length <= 2 ? parts.join(' · ') : 'Multiple changes';
   }
+  /* ===== Comments list (Comment panel): every comment on every page, click to jump ===== */
+  function collectComments(order, anns){
+    const rows = [];
+    order.forEach((e, i) => (anns[e.id] || []).forEach(a => { if (a.kind === 'comment') rows.push({ a, page: i + 1 }); }));
+    return rows.sort((x, y) => x.page - y.page || (x.a.created || 0) - (y.a.created || 0));
+  }
+  let clSig = '', clQueued = false;
+  function renderCommentList(force){
+    const el = $('#commentList'); if (!el) return;
+    const rows = collectComments(S.pageOrder, S.annotations), selId = S.selected && S.selected.id;
+    const sig = rows.map(r => [r.a.id, r.page, r.a.text || '', r.a.id === selId ? 1 : 0].join('|')).join(';');
+    if (!force && sig === clSig) return;
+    clSig = sig;
+    $('#cl-count').textContent = rows.length ? '(' + rows.length + ')' : '';
+    if (!rows.length){ el.innerHTML = '<div class="cl-empty">No comments yet. Anything you add in Comment mode appears here.</div>'; return; }
+    let html = '', last = 0;
+    rows.forEach(({ a, page }) => {
+      if (page !== last){ html += `<div class="cl-page">Page ${page}</div>`; last = page; }
+      const when = a.created ? new Date(a.created).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '', t = (a.text || '').trim();
+      html += `<button type="button" class="cl-item${a.id === selId ? ' selected' : ''}" data-id="${escapeHtml(a.id)}"><span class="cl-top"><span class="cl-type">${escapeHtml(SHAPE_NAME[a.type] || a.type)}</span><span class="cl-author">${escapeHtml(a.author || 'User')}</span></span><span class="cl-text${t ? '' : ' none'}">${t ? escapeHtml(t.length > 140 ? t.slice(0, 140) + '…' : t) : 'No text'}</span><span class="cl-when">${escapeHtml(when)}</span></button>`;
+    });
+    el.innerHTML = html;
+  }
+  function scheduleCommentList(){
+    const cp = $('#commentsPanel'); if (clQueued || !cp || cp.classList.contains('hidden')) return;
+    clQueued = true; requestAnimationFrame(() => { clQueued = false; renderCommentList(false); });
+  }
+  async function jumpToComment(id){
+    for (let i = 0; i < S.pageOrder.length; i++){
+      const a = (S.annotations[S.pageOrder[i].id] || []).find(x => x.id === id);
+      if (!a) continue;
+      if (S.pageNum !== i + 1) await renderPage(i + 1);
+      S.selected = a; drawOverlay(); refreshPropertiesPanel(); renderCommentList(true);
+      let b = null; try { b = bbox(a); } catch(e){}
+      if (b && isFinite(b.x) && isFinite(b.y)){
+        const sc = S.scale || 1;
+        viewer.scrollTo({ left: Math.max(0, pageWrap.offsetLeft + (b.x + b.w / 2) * sc - viewer.clientWidth / 2), top: Math.max(0, pageWrap.offsetTop + (b.y + b.h / 2) * sc - viewer.clientHeight / 2), behavior: 'smooth' });
+      }
+      return;
+    }
+  }
+  $('#commentsPanel').addEventListener('click', e => { const it = e.target.closest('.cl-item'); if (it) jumpToComment(it.dataset.id); });
+  $('#btn-comments').addEventListener('click', () => { settings.showComments = !settings.showComments; saveSettings(); updateRightPanelVisibility(); });
+
   const histStates = () => [].concat(S.history, [snapState()], S.future.slice().reverse());   // oldest -> newest, current at S.history.length
   function gotoStateIndex(i){
     const all = histStates(), cur = S.history.length;
@@ -1335,8 +1505,9 @@
       }
 
       S.pdfDoc = doc;
+      S.srcBytes = null; S.unconv = 0; try { S.srcBytes = await doc.getData(); } catch(e){}
       S.annotations = {};
-      S.history = []; S.future = []; S.selected = null; refreshHistoryUI();
+      S.history = []; S.future = []; S.selected = null; S.saveHandle = null; S.fileName = file.name; markClean(); refreshHistoryUI();
       S.pageOrder = [];
       for (let i = 1; i <= doc.numPages; i++) S.pageOrder.push({ id: newId(), src: i, rot: 0 });
 
@@ -1409,7 +1580,7 @@
       if (TRACE.loaded.length){
         // every annotation became an editable shape -> stop pdf.js painting the PDF's own copies (they would show twice)
         const unconv = TRACE.loaded.filter(r => !r.shape && !['Link', 'Popup'].includes(r.pdfjs.subtype)).length;
-        S.annotMode = unconv ? 1 : 0;
+        S.annotMode = unconv ? 1 : 0; S.unconv = unconv;
         traceLoadStage();
         await traceFlatContent(doc, unconv);
       }
@@ -1568,9 +1739,10 @@
           opacity: 1, lineCap: meta.lineCap || 'round', rotation };
       }
       case 'Stamp':
-        if (meta.t !== 'image' || !meta.src) return null;
+        const imgSrc = meta.src || (S.imgMap && S.imgMap[annot.id]);
+        if (meta.t !== 'image' || !imgSrc) return null;
         return { id: newId(), type: 'image', x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
-          src: meta.src, rotation, cornerRadius: meta.cornerRadius || 0, opacity: 1, text: userText };
+          src: imgSrc, rotation, cornerRadius: meta.cornerRadius || 0, opacity: 1, text: userText };
       case 'Highlight':
         return { id: newId(), type: 'highlight',
           x: canvasRectX1, y: canvasRectY1, w: canvasRectW, h: canvasRectH,
@@ -1637,6 +1809,7 @@
   }
 
   function drawOverlay(){
+    scheduleCommentList();
     ovCtx.setTransform(1,0,0,1,0,0);
     ovCtx.clearRect(0,0,overlay.width,overlay.height);
     ovCtx.setTransform(DPR * S.scale, 0, 0, DPR * S.scale, 0, 0);
@@ -1980,7 +2153,7 @@
     const b = bbox(a);
     const isRotating = S.rotateHandleActive;
     ctx.save();
-    ctx.strokeStyle = isRotating ? '#f59e0b' : '#5b8cff';
+    ctx.strokeStyle = isRotating ? '#f59e0b' : UI_ACCENT;
     ctx.lineWidth = 1.2 / S.scale;
     ctx.setLineDash([5/S.scale, 4/S.scale]);
     ctx.strokeRect(b.x - 2/S.scale, b.y - 2/S.scale, b.w + 4/S.scale, b.h + 4/S.scale);
@@ -1989,7 +2162,7 @@
     function handle(cx, cy){
       ctx.save();
       ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = isRotating ? '#f59e0b' : '#5b8cff';
+      ctx.strokeStyle = isRotating ? '#f59e0b' : UI_ACCENT;
       ctx.lineWidth = 1.5 / S.scale;
       ctx.shadowColor = 'rgba(0,0,0,.35)';
       ctx.shadowBlur = 3 / S.scale;
@@ -2000,12 +2173,12 @@
     function dot(cx, cy){
       ctx.save();
       ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = isRotating ? '#f59e0b' : '#5b8cff';
+      ctx.strokeStyle = isRotating ? '#f59e0b' : UI_ACCENT;
       ctx.lineWidth = 2 / S.scale;
       ctx.shadowColor = 'rgba(0,0,0,.35)';
       ctx.shadowBlur = 3 / S.scale;
       ctx.beginPath(); ctx.arc(cx, cy, hsHalf*1.1, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = isRotating ? '#f59e0b' : '#5b8cff';
+      ctx.fillStyle = isRotating ? '#f59e0b' : UI_ACCENT;
       ctx.beginPath(); ctx.arc(cx, cy, hsHalf*0.45, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
@@ -2508,7 +2681,7 @@
 
   function onPointerUp(){
     if (S.drag){
-      if (S.drag.moved){ S.history.push(S.drag.before); S.future.length = 0; refreshHistoryUI(); }
+      if (S.drag.moved){ S.history.push(S.drag.before); S.future.length = 0; markDirty(); refreshHistoryUI(); }
       S.drag = null; return;
     }
     if (drawing){ drawing = false; commitDraft(); }
@@ -3760,7 +3933,8 @@
       ctx.save();
       ctx.scale(scale, scale);
       for (const a of anns){
-        if (!includeAnnotations && a.type !== 'image') continue;
+        if (!includeAnnotations) continue;                         // every shape, images included, is a real annotation now
+        if (opts.excludeComments && a.kind === 'comment') continue;   // hybrid export keeps comments as real annotations
         drawAnnotation(ctx, a);
       }
       ctx.restore();
@@ -4193,11 +4367,42 @@
   /* ============================================================
      SAVE
      ============================================================ */
+  /* ===== Save without rasterising: embed the ORIGINAL pages, so text, vectors and file size are kept ===== */
+  const sourceCopyOK = () => !!(S.srcBytes && S.pdfDoc && !(S.watermark && S.watermark.enabled) && !(S.unconv > 0) && S.pageOrder.every(e => !e.pdf && e.src >= 1));
+  async function loadSourcePages(){
+    if (!sourceCopyOK()) return null;
+    try { const doc = await PDFLib.PDFDocument.load(S.srcBytes, { ignoreEncryption: true, updateMetadata: false }); return { doc, pages: doc.getPages() }; }
+    catch(e){ console.warn('original pages unavailable, re-rendering instead', e); return null; }
+  }
+  async function addOriginalPage(outDoc, src, entry){
+    const sp = src.pages[entry.src - 1]; if (!sp) return null;
+    try {
+      const cb = sp.getCropBox(), w0 = cb.width, h0 = cb.height;
+      const R = (((sp.getRotation().angle + entry.rot) % 360) + 360) % 360;     // clockwise, as pdf.js shows it
+      const emb = await outDoc.embedPage(sp, { left: cb.x, bottom: cb.y, right: cb.x + cb.width, top: cb.y + cb.height });
+      const swap = R === 90 || R === 270, W = swap ? h0 : w0, H = swap ? w0 : h0, at = { 0: [0, 0], 90: [0, w0], 180: [w0, h0], 270: [h0, 0] }[R];
+      if (!at) return null;
+      const page = outDoc.addPage(); page.setSize(W, H);
+      page.drawPage(emb, { x: at[0], y: at[1], width: w0, height: h0, rotate: PDFLib.degrees(-R) });
+      return { page, size: { w: W, h: H } };
+    } catch(e){ console.warn('could not embed original page', entry.src, e); return null; }
+  }
+  async function addBasePage(outDoc, entry, src){
+    const orig = src ? await addOriginalPage(outDoc, src, entry) : null;
+    if (orig) return Object.assign(orig, { copied: true });
+    const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: false });
+    const page = outDoc.addPage([size.w, size.h]);
+    const img = await outDoc.embedJpg(canvasToJpgBytes(canvas));
+    page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
+    return { page, size, copied: false };
+  }
   async function saveNativePDF(opts){
     opts = opts || {};
     const flatten = opts.flatten === true;
     if (!window.PDFLib) return toast('pdf-lib not available');
     if (!S.pageOrder.length) return toast('Nothing to save');
+    const handle = flatten ? null : await getSaveHandle(baseName() + '-edited.pdf');
+    if (handle === false) return;
 
     const modeName = flatten ? 'flattened only' : 'native (editable)';
     INSPECT.start('save', 'Save Inspector', 'Native PDF · ' + modeName);
@@ -4214,15 +4419,21 @@
 
       TRACE.saved = [];
       const pdfDoc = await PDFDocument.create();
-      let totalAnnots = 0, totalImages = 0;
+      let totalAnnots = 0, totalImages = 0, copiedPages = 0;
+      const srcPages = flatten ? null : await loadSourcePages();
 
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
-        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: flatten });
-        const page = pdfDoc.addPage([size.w, size.h]);
-        const img = await pdfDoc.embedJpg(canvasToJpgBytes(canvas));
-        page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
-        totalImages++;
+        let page, size;
+        if (flatten){
+          const r = await renderEntryToCanvas(entry, 2, { includeAnnotations: true }); size = r.size;
+          page = pdfDoc.addPage([size.w, size.h]);
+          const img = await pdfDoc.embedJpg(canvasToJpgBytes(r.canvas));
+          page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h }); totalImages++;
+        } else {
+          const base = await addBasePage(pdfDoc, entry, srcPages); page = base.page; size = base.size;
+          if (base.copied) copiedPages++; else totalImages++;
+        }
 
         if (!flatten){
           const anns = S.annotations[entry.id] || [];
@@ -4250,13 +4461,15 @@
       INSPECT.stage('ok', 'Native build complete', formatBytes(bytes.length),
         `<dl class="inspect-kv">
           <dt>Pages written</dt><dd>${S.pageOrder.length}</dd>
-          <dt>Base images</dt><dd>${totalImages}</dd>
+          <dt>Original pages kept (text and vectors)</dt><dd>${copiedPages}</dd>
+          <dt>Pages re-rendered as images</dt><dd>${totalImages}</dd>
           <dt>Native /Annots</dt><dd>${totalAnnots}</dd>
           <dt>Output size</dt><dd>${formatBytes(bytes.length)}</dd>
         </dl>`);
 
-      const fname = flatten ? 'hackodobe-flat.pdf' : 'hackodobe-editable.pdf';
-      downloadBytes(bytes, fname);
+      const fname = baseName() + (flatten ? '-flattened.pdf' : '-edited.pdf');
+      const savedAs = await deliverBytes(bytes, fname, handle);
+      if (!flatten) markClean();
       toast('Saved ' + S.pageOrder.length + ' page(s) to ' + fname, 2600);
 
       INSPECT.stage('ok', 'File downloaded', fname, 'Browser download triggered.');
@@ -4290,12 +4503,10 @@
       TRACE.saved = [];
       const editableDoc = await PDFDocument.create();
       let editableAnnots = 0;
+      const editSrc = await loadSourcePages();
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
-        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: false });
-        const page = editableDoc.addPage([size.w, size.h]);
-        const img = await editableDoc.embedJpg(canvasToJpgBytes(canvas));
-        page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
+        const { page, size } = await addBasePage(editableDoc, entry, editSrc);
 
         const anns = S.annotations[entry.id] || [];
         const refs = [];
@@ -4321,13 +4532,21 @@
         JSON.stringify({ editableLayerSize: editableBytes.length, editableAnnotations: editableAnnots, subject: 'HACKODOBE_EDITABLE_LAYER' }, null, 2));
 
       const flatDoc = await PDFDocument.create();
+      let flatComments = 0;
       for (let i = 0; i < S.pageOrder.length; i++){
         const entry = S.pageOrder[i];
-        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: true });
+        const { canvas, size } = await renderEntryToCanvas(entry, 2, { includeAnnotations: true, excludeComments: true });
         const page = flatDoc.addPage([size.w, size.h]);
         const img = await flatDoc.embedJpg(canvasToJpgBytes(canvas));
         page.drawImage(img, { x: 0, y: 0, width: size.w, height: size.h });
+        const crefs = [];
+        for (const a of (S.annotations[entry.id] || []).filter(x => x.kind === 'comment')){
+          const ref = await buildNativeAnnot(flatDoc, a, size.w, size.h);
+          if (ref) crefs.push(ref);
+        }
+        if (crefs.length){ page.node.set(PDFName.of('Annots'), flatDoc.context.obj(crefs)); flatComments += crefs.length; }
       }
+      TRACE.saved = [];
       flatDoc.setTitle('Hackodobe Document (flattened)');
       flatDoc.setAuthor('Hackodobe');
       flatDoc.setSubject(HYBRID_MARKER);
@@ -4337,8 +4556,8 @@
       const flatBeforeAttach = await flatDoc.save({ useObjectStreams: false });
 
       INSPECT.stage('ok', 'Step 2 — flattened layer built', formatBytes(flatBeforeAttach.length),
-        `All shapes baked into images. Subject marker <code>${HYBRID_MARKER}</code> lets Hackodobe recognise this as a hybrid file even if the attachment is stripped.`,
-        JSON.stringify({ flattenedSize: flatBeforeAttach.length, subject: HYBRID_MARKER }, null, 2));
+        `Other shapes are baked into the page images; <b>${flatComments} comment(s)</b> stay as real annotations other readers can list, hide or delete. Subject marker <code>${HYBRID_MARKER}</code> lets Hackodobe recognise this as a hybrid file even if the attachment is stripped.`,
+        JSON.stringify({ flattenedSize: flatBeforeAttach.length, commentsKeptAsAnnotations: flatComments, subject: HYBRID_MARKER }, null, 2));
 
       try {
         await flatDoc.attach(editableBytes, HYBRID_ATTACH_NAME, {
@@ -4357,7 +4576,7 @@
         await INSPECT.show();
         toast('Attachment embedding failed — saving flattened only');
         const bytes = await flatDoc.save({ useObjectStreams: false });
-        downloadBytes(bytes, 'hackodobe-flat.pdf');
+        downloadBytes(bytes, baseName() + '-hybrid-flat.pdf');
         return;
       }
 
@@ -4373,7 +4592,7 @@
           <dt>Final size</dt><dd>${formatBytes(bytes.length)}</dd>
         </dl>`);
 
-      downloadBytes(bytes, 'hackodobe-hybrid.pdf');
+      downloadBytes(bytes, baseName() + '-hybrid.pdf'); markClean();
       toast('Saved hybrid PDF (' + S.pageOrder.length + ' page(s)) — flattened for viewers, editable in Hackodobe', 3400);
 
       INSPECT.stage('ok', 'File downloaded', 'hackodobe-hybrid.pdf', 'Browser download triggered.');
@@ -4459,7 +4678,7 @@
         }
       }
 
-      const fname = (p.enabled && p.userPassword ? 'hackodobe-protected' : 'hackodobe-flat-copy') +
+      const fname = (p.enabled && p.userPassword ? 'hackodobe-protected' : baseName() + '-protected') +
         (flatten ? '-flat.pdf' : '.pdf');
       pdf.save(fname);
       toast('Saved ' + S.pageOrder.length + ' page(s) to ' + fname, 2600);
@@ -4575,6 +4794,7 @@
       case 'zoom-out': setZoom(S.scale / 1.2); break;
       case 'fit': fitWidth(); break;
       case 'actual': setZoom(1); break;
+      case 'save-as': S.saveHandle = null; saveNativePDF({ flatten: false }); break;
       case 'toggle-right': setSetting('showRightPanel', !settings.showRightPanel); break;
       case 'about': showInfo('about'); break;
       case 'shortcuts': showInfo('shortcuts'); break;
@@ -4762,7 +4982,22 @@
     if (mod && (e.key === '=' || e.key === '+')){ e.preventDefault(); setZoom(S.scale * 1.2); return; }
     if (mod && e.key === '-'){ e.preventDefault(); setZoom(S.scale / 1.2); return; }
     if (mod && e.key === ','){ e.preventDefault(); openModal('settingsModal'); return; }
+    if (mod && e.key === '0'){ e.preventDefault(); fitWidth(); return; }
     if (typing) return;
+    if (!mod && (e.key === '+' || e.key === '=')){ e.preventDefault(); setZoom(S.scale * 1.2); return; }
+    if (!mod && e.key === '-'){ e.preventDefault(); setZoom(S.scale / 1.2); return; }
+    if (!mod && e.key === '0'){ e.preventDefault(); fitWidth(); return; }
+    if (!mod && S.selected && /^Arrow(Left|Right|Up|Down)$/.test(e.key)){      // nudge: 1 px, Shift = 10 px; a burst of nudges is one undo step
+      e.preventDefault();
+      const step = (e.shiftKey ? 10 : 1) / 1, dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0, dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      const arr = currentAnns(), i = arr.indexOf(S.selected);
+      if (i >= 0){
+        if (!S.nudgeAt || Date.now() - S.nudgeAt > 700) pushHistory();
+        S.nudgeAt = Date.now();
+        arr[i] = translateAnn(arr[i], dx, dy); S.selected = arr[i]; drawOverlay(); refreshPropertiesPanel();
+      }
+      return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace'){
       if (S.selected){ e.preventDefault(); deleteSelected(); }
       return;
@@ -4814,7 +5049,9 @@
       $('#infoBody').innerHTML = `
         <div style="display:grid;grid-template-columns:1fr auto;gap:8px 24px;font-family:ui-monospace,Menlo,monospace;font-size:12px">
           <div>Open PDF</div><div style="color:#8a93a6">Ctrl + O</div>
-          <div>Save PDF</div><div style="color:#8a93a6">Ctrl + S</div>
+          <div>Save PDF</div><div style="color:var(--muted)">Ctrl + S</div>
+          <div>Nudge selected shape</div><div style="color:var(--muted)">Arrow keys · Shift = 10 px</div>
+          <div>Zoom in / out / fit</div><div style="color:var(--muted)">+ / − / 0 (or Ctrl +, −, 0)</div>
           <div>Export hybrid PDF</div><div style="color:#8a93a6">Ctrl + Shift + S</div>
           <div>Print</div><div style="color:#8a93a6">Ctrl + P</div>
           <div>Undo / Redo</div><div style="color:#8a93a6">Ctrl + Z / Ctrl + Shift + Z</div>
@@ -4967,6 +5204,22 @@ Monokai|Retro|d|272822|a6e22e`;
     const t = draft || activeTheme(), tok = tokensOf(t), root = document.documentElement;
     Object.keys(tok).forEach(k => root.style.setProperty(k, tok[k]));
     root.style.colorScheme = t.dark ? 'dark' : 'light';
+    UI_ACCENT = tok['--accent'];
+    root.style.setProperty('--ui-zoom', ({ small: .92, default: 1, large: 1.12, xlarge: 1.25 })[settings.textSize] || 1);
+    root.style.setProperty('--dens', ({ compact: .75, comfortable: 1, spacious: 1.3 })[settings.density] || 1);
+    try { drawOverlay(); } catch(e){}
+  }
+  const HEX6 = /^#[0-9a-f]{6}$/i;
+  function validateThemes(raw){   // accepts {themes:[...]} or [...]; returns only well-formed themes
+    let j; try { j = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch(e){ return { themes: [], rejected: 0, error: 'Not valid JSON' }; }
+    const list = Array.isArray(j) ? j : (j && Array.isArray(j.themes) ? j.themes : null);
+    if (!list) return { themes: [], rejected: 0, error: 'No themes found in this file' };
+    const themes = []; let rejected = 0;
+    list.slice(0, 100).forEach(t => {
+      const ok = t && typeof t.name === 'string' && t.name.trim() && t.name.length <= 40 && typeof t.dark === 'boolean' && ['bg', 'surface', 'text', 'accent'].every(k => HEX6.test(t[k] || ''));
+      if (ok) themes.push({ name: t.name.trim(), dark: t.dark, bg: t.bg.toLowerCase(), surface: t.surface.toLowerCase(), text: t.text.toLowerCase(), accent: t.accent.toLowerCase(), family: 'Custom', custom: true }); else rejected++;
+    });
+    return { themes, rejected };
   }
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (settings.mode === 'system') applyTheme(); });
   applyTheme();
@@ -5005,6 +5258,24 @@ Monokai|Retro|d|272822|a6e22e`;
   $('#accent-swatches').addEventListener('click', e => { const b = e.target.closest('.swatch'); if (b) setAccent(b.dataset.c); });
   $('#accent-custom').addEventListener('input', e => setAccent(e.target.value));
   $('#accent-reset').addEventListener('click', () => setAccent(null));
+  $('#set-textsize').addEventListener('change', e => { settings.textSize = e.target.value; saveSettings(); applyTheme(); });
+  $('#set-density').addEventListener('change', e => { settings.density = e.target.value; saveSettings(); applyTheme(); });
+  $('#cb-export').addEventListener('click', () => {
+    const list = (settings.customThemes || []).map(t => ({ name: t.name, dark: t.dark, bg: t.bg, surface: t.surface, text: t.text, accent: t.accent }));
+    if (!list.length) return toast('You have no custom themes to export yet');
+    const blob = new Blob([JSON.stringify({ app: 'Hackodobe', type: 'themes', version: 1, themes: list }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hackodobe-themes.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  });
+  $('#cb-import').addEventListener('click', () => $('#cb-file').click());
+  $('#cb-file').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    const r = validateThemes(await f.text());
+    if (r.error) return toast(r.error);
+    const have = new Set((settings.customThemes || []).map(t => [t.name, t.bg, t.surface, t.text, t.accent].join('|')));
+    const fresh = r.themes.filter(t => !have.has([t.name, t.bg, t.surface, t.text, t.accent].join('|')));
+    settings.customThemes = (settings.customThemes || []).concat(fresh.map((t, i) => Object.assign(t, { id: 'c-' + Date.now().toString(36) + i })));
+    saveSettings(); renderGallery(); toast('Imported ' + fresh.length + ' theme' + (fresh.length === 1 ? '' : 's') + (r.rejected ? ', skipped ' + r.rejected + ' invalid' : '') + (r.themes.length - fresh.length ? ', ' + (r.themes.length - fresh.length) + ' already present' : ''));
+  });
   $('#set-mode').addEventListener('change', e => { settings.mode = e.target.value; saveSettings(); applyTheme(); });
   $('#set-author').addEventListener('input', e => { settings.author = e.target.value.trim() || 'User'; saveSettings(); });
 
@@ -5089,7 +5360,7 @@ Monokai|Retro|d|272822|a6e22e`;
   win.addEventListener('mousedown', e => { if (e.target === win) closeModal('settingsModal'); });
 
   /* --- open / close --- */
-  function syncSettingsUI(){ $('#set-author').value = settings.author === 'User' ? '' : (settings.author || ''); $('#set-mode').value = settings.mode || 'theme'; renderGallery(); renderAccents(); builderFill(activeTheme()); }
+  function syncSettingsUI(){ $('#set-author').value = settings.author === 'User' ? '' : (settings.author || ''); $('#set-mode').value = settings.mode || 'theme'; $('#set-textsize').value = settings.textSize || 'default'; $('#set-density').value = settings.density || 'comfortable'; renderGallery(); renderAccents(); builderFill(activeTheme()); }
   new MutationObserver(() => {
     if (win.classList.contains('show')){ sOpener = document.activeElement; syncSettingsUI(); if (matchMedia('(pointer: coarse)').matches) (sTabs.find(t => t.dataset.category === sCat) || sTabs[0]).focus(); else sInput.focus(); }
     else { endSearch(); applyTheme(); if (sOpener && sOpener.focus) sOpener.focus(); }
@@ -5195,6 +5466,7 @@ Monokai|Retro|d|272822|a6e22e`;
       toast('Welcome to Hackodobe — try File → Save hybrid PDF.', 3400);
     }
   }
+  showBuild($('#build'), 'index.html'); showBuild($('#build-about'), 'index.html', false);
   init();
 })();
 </script>
